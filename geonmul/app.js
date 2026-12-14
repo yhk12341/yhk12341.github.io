@@ -431,7 +431,8 @@ function lMore(){
   ${rowsCard([['notices','mega','c-o','보낸 공지'],['reqs','tool','c-r','세입자 요청',open?open+'건':''],['contacts','phone','c-t','연락처'],['bldg','bldg','c-b','건물 관리',S.buildings.length+'곳']])}
   ${rowsCard([['notif','bell','c-g','알림 설정'],['','type','c-g','화면 설정',dispLabel(),'disp']])}
   <button class="pro" data-a="go" data-v="pro"><span class="sq" style="background:var(--ac);color:#fff">${ic('star',22)}</span><span style="flex:1"><b>건물수첩 플러스</b><small>간편장부 엑셀 · 건물 무제한</small></span>${ic('chev',22)}</button>
-  ${rowsCard([['survey','chat','c-b','의견 남기기'],['','help','c-g','도움말 · 고객센터','','help']])}</div>`;
+  ${rowsCard([['survey','chat','c-b','의견 남기기'],['','help','c-g','도움말 · 고객센터','','help']])}
+  ${rowsCard([['','out','c-g','시연 초기화','','resetAsk']])}</div>`;
 }
 function vAlerts(){
   const l=S.alerts;l.forEach(a=>a.read=true);save();
@@ -592,7 +593,7 @@ function tMore(){
   ${profileCard(`${esc(bOf(u.b)?.name||'')} ${esc(u.room)}호 세입자`)}
   ${rowsCard([['myhome','home','c-b','내 집 정보'],['policy','link','c-t','주거 지원정책'],['alerts','bell','c-o','받은 알림']])}
   ${rowsCard([['notif','bell','c-g','알림 설정'],['','type','c-g','화면 설정',dispLabel(),'disp']])}
-  ${rowsCard([['','help','c-g','도움말 · 고객센터','','help'],['','gear','c-g','시연 도우미',RES.length?`응답 ${RES.length}건`:'','demoPage']])}</div>`;
+  ${rowsCard([['','help','c-g','도움말 · 고객센터','','help'],['','gear','c-g','시연 도우미',RES.length?`응답 ${RES.length}건`:'','demoPage'],['','out','c-g','시연 초기화','','resetAsk']])}</div>`;
 }
 
 /* ---------- 설문 (집주인 폰) ---------- */
@@ -630,6 +631,7 @@ function vDemo(){
   ${stand?'':`<section class="card"><h3>홈 화면에 추가</h3><p class="subc" style="margin:4px 0 0">아이폰: 사파리 아래 공유 버튼 → 홈 화면에 추가<br>안드로이드: 크롬 오른쪽 위 ⋮ → 홈 화면에 추가</p>${installEvt?`<div class="btns"><button class="btn sec" data-a="install">지금 추가하기</button></div>`:''}</section>`}
   ${'Notification'in window?`<section class="card"><h3>휴대폰 알림</h3><p class="subc" style="margin:4px 0 12px">앱이 뒤에 있을 때도 알림 소리를 받으려면 허용해 주세요.</p><button class="btn gr" data-a="askNotif" ${Notification.permission==='granted'?'disabled':''}>${Notification.permission==='granted'?'허용됨':'알림 허용하기'}</button></section>`:''}
   ${inRoom?`<button class="btn del" style="margin-top:12px" data-a="endDemo">이번 시연 끝내기</button><p class="nb" style="text-align:center">두 폰 모두 첫 화면으로 돌아가요. 조사 결과는 이 폰에 남아요.</p>`:''}
+  <button class="btn gr" style="margin-top:12px" data-a="resetAsk">${ic('out',20)}이 폰 초기화</button><p class="nb" style="text-align:center">연결이 꼬였거나 처음부터 다시 하고 싶을 때 눌러주세요.</p>
   <p class="nb">시연용 앱이에요. 두 폰 사이의 내용은 공개 중계 서버(ntfy.sh)를 거쳐 오가니 실제 개인정보는 넣지 말아 주세요.</p></div>`;
 }
 
@@ -742,6 +744,11 @@ const A={
   copyRes:()=>{const H=['응답 시각','이름','사용 의향(1~5)','유용한 기능','월 구독 의향','선호 디자인','관리 세대','현재 관리 방법','의견'];const cl=v=>String(v??'').replace(/[\t\n\r]+/g,' ');copyText([H.join('\t'),...RES.map(r=>[r.at,r.name,r.will,r.feats,r.pay,r.design,r.units,r.now,r.memo].map(cl).join('\t'))].join('\n'),'결과를 복사했어요. 엑셀에 붙여넣으세요')},
   clearRes:()=>sheet(`<h2>조사 결과를 모두 지울까요?</h2><p class="mute">${RES.length}건이 이 폰에서 사라져요. 먼저 복사해 두세요.</p><div class="btns"><button class="btn gr" data-a="closeX">취소</button><button class="btn pri" style="background:var(--red);color:#fff" data-a="clearYes">지우기</button></div>`),
   clearYes:()=>{RES=[];store(LSS,RES);closeSheet();rP()},
+  resetAsk:()=>sheet(`<h2>이 폰을 처음 상태로 되돌릴까요?</h2><p class="mute">가입 정보와 시연 내용이 이 폰에서 지워지고 첫 화면으로 돌아가요. 다른 폰은 그대로예요.</p>
+    <button class="btn pri" style="margin-top:8px" data-a="resetYes">초기화 (조사 결과는 남기기)</button>
+    ${RES.length?`<button class="btn gr" style="margin-top:8px;color:var(--red)" data-a="resetYes" data-all="1">조사 결과 ${RES.length}건까지 모두 지우기</button>`:''}
+    <button class="btn gr" style="margin-top:8px" data-a="closeX">취소</button>`),
+  resetYes:d=>{if(d.all){RES=[];store(LSS,RES)}P.page=null;resetDevice();toast('처음 상태로 되돌렸어요')},
   endDemo:()=>sheet(`<h2>이번 시연을 끝낼까요?</h2><p class="mute">집주인 폰과 이 폰 모두 첫 화면으로 돌아가요. 조사 결과는 남아요.</p><div class="btns"><button class="btn gr" data-a="closeX">취소</button><button class="btn pri" data-a="endYes">끝내기</button></div>`),
   endYes:async()=>{const op={t:'end',k:uid(),f:DV.id,room:DV.room};closeSheet();toast('시연을 끝내는 중…');try{await fetch(topicUrl(DV.room),{method:'POST',body:JSON.stringify(op)})}catch(e){}resetDevice();toast('시연을 끝냈어요')},
   install:async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;rP()},
