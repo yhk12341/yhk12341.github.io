@@ -52,7 +52,7 @@ const USED={bwz:'건물 등록',twz:'세입자 등록',ocr:'계약서 찍기',le
 const use=k=>{if(DV.role!=='L')return;DV.used=DV.used||{};if(!DV.used[k]){DV.used[k]=1;saveD()}};
 
 /* ---------- 화면 상태 ---------- */
-const P={el:$('#app'),view:$('#app .view'),layer:$('#app .layer'),scr:'splash',nav:[],tab:{L:'home',T:'home'},ob:null,page:null,wz:null,calOff:0,calSel:null,revSel:5,ctab:'t',invU:null,lf:'all',bmode:'draw',lastKey:'',dayPushed:false};
+const P={el:$('#app'),view:$('#app .view'),layer:$('#app .layer'),scr:'splash',nav:[],tab:{L:'home',T:'home'},ob:null,page:null,wz:null,calOff:0,calSel:null,revSel:5,ctab:'t',invU:null,lf:'all',bmode:'draw',bk:0,bf:'all',fill:null,ocrPre:null,lastKey:'',dayPushed:false};
 const bOf=id=>S?.buildings.find(b=>b.id===id);
 const curB=()=>{if(!S||!S.buildings.length)return'all';if(DV.b==='all'&&S.buildings.length>1)return'all';return bOf(DV.b)?DV.b:S.buildings[0].id};
 const bName=()=>!S?.buildings.length?'건물수첩':curB()==='all'?'모든 건물':(bOf(curB())?.name||'');
@@ -84,7 +84,11 @@ function st(u){
   return[u.payDay+'일 예정','gray'];
 }
 const badge=([t,c])=>`<span class="badge b-${c==='teal'?'teal':c}">${t}</span>`;
-const stCls=u=>({받음:'paid','확인 필요':'sent',미납:'due',오늘:'today',전세:'jeon'})[st(u)[0]]||'wait';
+function stK(u,k){if(k===MK)return st(u);if(!tracked(u))return['전세','teal'];if(u.start&&u.start.slice(0,7)>k)return['입주 전','gray'];const p=u.paid[k];if(p==='paid')return['받음','blue'];if(p==='sent')return['확인 필요','org'];return['기록 없음','gray']}
+const PILL={blue:'s-paid',org:'s-sent',red:'s-due',teal:'s-jeon',gray:'s-wait'};
+const pillT=t=>t==='확인 필요'?'확인':t.endsWith(' 예정')?t.replace(' 예정',''):t;
+const isVac=(b,k)=>(b.vacant||[]).includes(k);
+const condText=u=>[u.type,u.type==='전세'?'전세금 '+man(u.jeonse):'보증금 '+man(u.deposit),u.rent?'월세 '+man(u.rent):'',u.fee?'관리비 '+man(u.fee):'',u.payDay?`매월 ${u.payDay}일`:''].filter(Boolean).join(' · ');
 
 /* ---------- 건물 구조 ---------- */
 function floorsOf(b){
@@ -101,35 +105,43 @@ function floorsOf(b){
 }
 const allRooms=b=>floorsOf(b).flatMap(r=>r.rooms);
 /* mode: ledger(장부) · pick(호실 고르기) · name(이름 바꾸기) · view(보기만) */
+const bmax=b=>Math.max(1,...floorsOf(b).map(r=>r.rooms?r.rooms.length:0));
 function bdraw(b,mode,o={}){
-  const rows=floorsOf(b),mx=Math.max(1,...rows.map(r=>r.rooms.length));
+  const rows=floorsOf(b),roof=rows.find(r=>r.kind==='roof'),base=rows.find(r=>r.kind==='base'),mid=rows.filter(r=>r!==roof&&r!==base);
+  const mx=Math.max(1,...rows.map(r=>r.rooms.length)),k=o.k||MK,f=o.f&&o.f!=='all'?o.f:null;
   const tile=r=>{
-    const u=b.id?unitAt(b.id,r.key):null;
+    const u=b.id?unitAt(b.id,r.key):null,vac=!!(b.id&&isVac(b,r.key)),num=`<b>${esc(r.name)}</b>`;
     if(mode==='ledger'){
-      if(u)return`<button class="rm ${stCls(u)}" data-a="go" data-v="unit" data-id="${u.id}" aria-label="${esc(r.name)}호 ${esc(u.name)} ${st(u)[0]}">${esc(r.name)}<small>${esc(u.name)}</small></button>`;
-      return`<button class="rm empty" data-a="emptyRoom" data-b="${b.id}" data-k="${r.key}" aria-label="${esc(r.name)}호 비어 있음, 세입자 등록">${esc(r.name)}<small>+ 등록</small></button>`;
-    }
+      if(u){const s=stK(u,k),dim=f&&!((f==='due'&&s[1]==='red')||(f==='sent'&&s[1]==='org'));
+        return`<button class="rm ${PILL[s[1]]}${dim?' dim':''}" data-a="roomTap" data-b="${b.id}" data-k="${r.key}" aria-label="${esc(r.name)}호 ${esc(u.name)} ${s[0]}">${num}<span class="nm">${esc(u.name)}</span><i class="pl">${pillT(s[0])}</i></button>`}
+      const dim=f&&f!=='empty';
+      return`<button class="rm ${vac?'vac':'emp'}${dim?' dim':''}" data-a="roomTap" data-b="${b.id}" data-k="${r.key}" aria-label="${esc(r.name)}호 ${vac?'공실':'비어 있음'}">${num}${vac?'<i class="pl">공실</i>':`<span class="add">${ic('plus',14,2.8)}</span>`}</button>`}
+    if(mode==='fill'){
+      if(r.key===o.cur)return`<span class="rm cur">${num}<i class="pl">지금</i></span>`;
+      if(u)return`<span class="rm s-paid">${num}<i class="pl">입주</i></span>`;
+      return`<span class="rm ${vac?'vac':'emp'}">${num}${vac?'<i class="pl">공실</i>':''}</span>`}
     if(mode==='pick'){
       const mine=o.self&&u&&u.id===o.self;
-      if(u&&!mine)return`<span class="rm wait off">${esc(r.name)}<small>${esc(u.name)}</small></span>`;
-      return`<button class="rm ${o.sel===r.key?'sel':'empty'}" data-a="wzRoom" data-b="${b.id}" data-k="${r.key}" data-n="${esc(r.name)}">${esc(r.name)}<small>${o.sel===r.key?'선택됨':'비어 있음'}</small></button>`;
-    }
-    if(mode==='name')return`<button class="rm wait" data-a="wzRename" data-k="${r.key}" aria-label="${esc(r.name)} 이름 바꾸기">${esc(r.name)}<small>${ic('pen',12)}</small></button>`;
-    return`<span class="rm wait">${esc(r.name)}</span>`;
+      if(u&&!mine)return`<span class="rm off">${num}<span class="nm">${esc(u.name)}</span></span>`;
+      const on=o.sel===r.key;
+      return`<button class="rm ${on?'cur':'emp'}" data-a="wzRoom" data-b="${b.id}" data-k="${r.key}" data-n="${esc(r.name)}">${num}${on?'<i class="pl">선택</i>':`<span class="add">${ic('plus',14,2.8)}</span>`}</button>`}
+    if(mode==='name')return`<button class="rm" data-a="wzRename" data-k="${r.key}" aria-label="${esc(r.name)} 이름 바꾸기">${num}<span class="add">${ic('pen',12,2.4)}</span></button>`;
+    return`<span class="rm">${num}</span>`;
   };
-  const roof=rows.find(r=>r.kind==='roof'),base=rows.find(r=>r.kind==='base'),mid=rows.filter(r=>r!==roof&&r!==base);
-  let h=`<div class="bd${mx>=5?' dense':''}${o.small?' small':''}">`;
-  if(roof)h+=`<div class="bd-top">${roof.rooms.map(tile).join('')}</div>`;
-  h+=`<div class="bd-roof"><span class="bd-sign">${esc(b.name||'우리 건물')}</span></div><div class="bd-body">`;
+  const row=(lab,rs,cls='')=>`<div class="bd-row${cls?' '+cls:''}"><span class="fl">${lab}</span><div class="rms">${rs.map(tile).join('')}</div></div>`;
+  let h=`<div class="bd${mx>=5?' dense':''}${mx>=7?' wide':''}${o.small?' small':''}" style="--n:${mx}"><div class="bd-in">`;
+  if(roof)h+=`<div class="bd-row top"><span class="fl"></span><div class="rms">${'<span></span>'.repeat(Math.max(0,mx-roof.rooms.length))}${roof.rooms.map(tile).join('')}</div></div>`;
+  h+=`<div class="bd-roof"></div><div class="bd-body">`;
   for(const r of mid){
-    const door=r.lab==='1층'?'<span class="door" aria-hidden="true"></span>':'';
-    h+=`<div class="bd-fl ${r.kind}"><span class="fl">${r.lab}</span>`+(r.kind==='park'?`<div class="pk" aria-label="1층 주차장"><i></i>${ic('car',26)}<i></i>${ic('car',26)}<i></i><span class="door"></span></div>`:`<div class="rms">${r.rooms.map(tile).join('')||'<span class="rm none">집 없음</span>'}${door}</div>`)+'</div>';
+    if(r.kind==='park')h+=`<div class="bd-row park"><span class="fl">1층</span><div class="pk" aria-label="1층 주차장"><i></i>${ic('car',22)}<i></i>${ic('car',22)}<i></i></div></div>`;
+    else h+=row(r.lab,r.rooms,r.kind==='shop'?'shop':'');
   }
-  h+='</div><div class="bd-gnd"></div>';
-  if(base)h+=`<div class="bd-under"><div class="bd-fl"><span class="fl">지하</span><div class="rms">${base.rooms.map(tile).join('')}</div></div></div>`;
-  return h+'</div>';
+  h+=`<div class="bd-base"><span class="fl"></span><div class="ent"><span class="cn"></span><span class="dr"></span></div></div></div>`;
+  h+=`<div class="bd-gnd"><span class="bush l"></span><span class="bush r"></span></div>`;
+  if(base)h+=`<div class="bd-under">${row('지하',base.rooms)}</div>`;
+  return h+'</div></div>';
 }
-const BLG=`<div class="lg bdl"><span><i class="sw paid"></i>받음</span><span><i class="sw sent"></i>확인 필요</span><span><i class="sw due"></i>미납</span><span><i class="sw wait"></i>납부 전</span><span><i class="sw jeon"></i>전세</span><span><i class="sw empty"></i>빈 방</span></div>`;
+const pendRooms=(b,skip=[])=>floorsOf(b).slice().reverse().flatMap(r=>r.rooms).filter(r=>!unitAt(b.id,r.key)&&!isVac(b,r.key)&&!skip.includes(r.key));
 function codeOf(u){
   const dup=S.units.some(x=>x.id!==u.id&&x.room.toUpperCase()===u.room.toUpperCase());
   return `${S.room}-${dup?(S.buildings.findIndex(b=>b.id===u.b)+1)+'-':''}${u.room}`;
@@ -211,7 +223,8 @@ function applyOp(op,local){
     case'reqst':{const r=S.reqs.find(x=>x.id===op.id);if(r)r.status=op.s}break;
     case'notice':S.notices.push(op.x);break;
     case'exp':S.exp.push(op.e);break;
-    case'unit':if(!unit(op.u.id))S.units.push(op.u);break;
+    case'unit':if(!unit(op.u.id)){S.units.push(op.u);const b=bOf(op.u.b);if(b&&b.vacant)b.vacant=b.vacant.filter(x=>x!==op.u.key)}break;
+    case'vacant':{const b=bOf(op.b);if(b){b.vacant=(b.vacant||[]).filter(x=>x!==op.key);if(op.on)b.vacant.push(op.key)}}break;
     case'unitEdit':if(u)Object.assign(u,op.o);break;
     case'unitDel':S.units=S.units.filter(x=>x.id!==op.id);S.reqs=S.reqs.filter(r=>r.u!==op.id);break;
     case'bldg':if(!bOf(op.b.id))S.buildings.push(op.b);break;
@@ -376,7 +389,7 @@ function twzStart(pre={},o={}){
   if(!S.buildings.length){toast('먼저 건물을 등록해 주세요');bwzStart();return}
   use(o.ocr?'ocr':'twz');
   const d={b:pre.b||(curB()==='all'?S.buildings[0].id:curB()),...pre};
-  P.wz={kind:'t',d,hist:[],skip:!!(o.ocr||o.edit),edit:o.edit||null,ocr:!!o.ocr,step:null};
+  P.wz={kind:'t',d,hist:[],skip:!!(o.ocr||o.edit),edit:o.edit||null,ocr:!!o.ocr,fill:!!o.fill,step:null};
   P.wz.step=o.step||(d.key?'name':'room');
   if(o.replace)P.nav[P.nav.length-1]={v:'wz'};else P.nav.push({v:'wz'});
   rP();
@@ -435,8 +448,8 @@ function wzB(w){
       <input class="big" name="v" id="${fid('wbc')}" value="${esc(d.acct)}" placeholder="예) 국민 123456-78-901234" autocomplete="off" maxlength="40">
       <button type="button" class="lnk" style="align-self:flex-start" data-a="wzSkipAcct">나중에 적을게요</button>${wzFoot('등록 마치기')}</form>`;
     case'done':{const b=bOf(w.bid)||{...d};return`<div class="wzf" style="text-align:center"><span class="ci" style="width:64px;height:64px;margin:18px auto 0">${ic('check',32,2.6)}</span>
-      ${Q(`${esc(jo(b.name,'을','를'))} 등록했어요`,`모두 ${allRooms(b).length}호실이에요.<br>이제 세입자를 등록해 볼까요?`)}${bdraw({...b,id:null},'view',{small:true})}
-      <div class="foot"><button class="btn pri" data-a="wzToT">세입자 등록하기</button><button class="btn gr" style="margin-top:8px" data-a="wzClose">나중에 할게요</button></div></div>`}
+      ${Q(`${esc(jo(b.name,'을','를'))} 등록했어요`,`모두 ${allRooms(b).length}호실이에요.<br>이제 방마다 누가 사는지 채워볼까요?`)}${bdraw({...b,id:null},'view',{small:true})}
+      <div class="foot"><button class="btn pri" data-a="wzToT">방 채우기 시작</button><button class="btn gr" style="margin-top:8px" data-a="wzClose">나중에 할게요</button></div></div>`}
   }
   return'';
 }
@@ -452,7 +465,7 @@ function wzT(w){
     case'name':return`<form data-f="wz" class="wzf">${Q(`${esc(b?.name||'')} ${esc(d.room)}호<br>세입자 이름을 알려주세요`)}<input class="big" name="v" id="${fid('wtn')}" value="${esc(d.name||'')}" placeholder="예) 김민지" autocomplete="off" maxlength="20">${wzFoot()}</form>`;
     case'phone':return`<form data-f="wz" class="wzf">${Q(`${who} 연락처를 알려주세요`,'눌러서 바로 전화하고 문자할 수 있어요')}<input class="big" name="v" id="${fid('wtp')}" type="tel" inputmode="numeric" value="${esc(d.phone||'')}" placeholder="010-0000-0000" autocomplete="off">
       <button type="button" class="lnk" style="align-self:flex-start" data-a="wzSkip" data-k="phone" data-v="">나중에 적을게요</button>${wzFoot()}</form>`;
-    case'type':return`<div class="wzf">${Q('어떤 계약인가요?')}${opt('type','월세','월세','보증금 + 매달 월세',d.type==='월세')}${opt('type','반전세','반전세','보증금이 크고 월세가 적어요',d.type==='반전세')}${opt('type','전세','전세','매달 내는 월세가 없어요',d.type==='전세')}</div>`;
+    case'type':{const src=!w.edit&&S.units.filter(u=>u.b===d.b).slice(-1)[0];return`<div class="wzf">${Q('어떤 계약인가요?')}${src?`<button type="button" class="opt copy" data-a="wzCopy" data-id="${src.id}"><span class="sq c-t">${ic('copy',22)}</span><span class="rt"><b>${esc(src.room)}호와 같은 조건이에요</b><small>${esc(condText(src))}</small></span>${ic('chev',20)}</button><p class="lab" style="margin:20px 0 0">아니면 직접 골라주세요</p>`:''}${opt('type','월세','월세','보증금 + 매달 월세',d.type==='월세')}${opt('type','반전세','반전세','보증금이 크고 월세가 적어요',d.type==='반전세')}${opt('type','전세','전세','매달 내는 월세가 없어요',d.type==='전세')}</div>`}
     case'deposit':return`<form data-f="wz" class="wzf">${Q(d.type==='전세'?'전세금은 얼마인가요?':'보증금은 얼마인가요?')}${amt(d.deposit,d.type==='월세'?[100,500,1000]:[1000,5000,1e4],d.type==='전세'?'':'보증금 없어요')}${wzFoot()}</form>`;
     case'rent':return`<form data-f="wz" class="wzf">${Q('월세는 얼마인가요?','관리비는 다음에 따로 여쭤볼게요')}${amt(d.rent,[5,10,50])}${wzFoot()}</form>`;
     case'fee':return`<form data-f="wz" class="wzf">${Q('관리비는 얼마인가요?','수익에서 월세와 따로 정리해 드려요')}${amt(d.fee,[1,5,10],'관리비 없어요')}${wzFoot()}</form>`;
@@ -478,7 +491,7 @@ function wzT(w){
       <div class="foot"><button class="btn pri" data-a="wzSaveT">${w.edit?'저장하기':'등록하기'}</button></div></div>`}
     case'done':{const u=unit(w.uid);return`<div class="wzf" style="text-align:center"><span class="ci" style="width:64px;height:64px;margin:18px auto 0">${ic('check',32,2.6)}</span>
       ${Q(`${esc(d.room)}호 ${esc(d.name)}님을<br>등록했어요`,'앱으로 초대하면 월세 알림과 공지를<br>세입자도 함께 받아요')}
-      <div class="foot"><button class="btn pri" data-a="wzInvite">${ic('inv',20)}앱으로 초대하기</button><button class="btn sec" style="margin-top:8px" data-a="wzMore">다른 세대도 등록하기</button><button class="btn gr" style="margin-top:8px" data-a="wzClose">장부로 가기</button></div></div>`}
+      <div class="foot"><button class="btn pri" data-a="wzInvite">${ic('inv',20)}앱으로 초대하기</button>${pendRooms(bOf(d.b)).length?`<button class="btn sec" style="margin-top:8px" data-a="wzMore">남은 빈 방 채우기 (${pendRooms(bOf(d.b)).length}개)</button>`:''}<button class="btn gr" style="margin-top:8px" data-a="wzClose">장부로 가기</button></div></div>`}
   }
   return'';
 }
@@ -488,6 +501,7 @@ function wzSaveT(){
   if(w.edit){send({t:'unitEdit',id:w.edit,o});P.wz=null;P.nav.pop();rP();toast('수정했어요');return}
   const id='u'+uid(),paid={};if(needPaid(d)&&d.paidNow)paid[MK]='paid';
   send({t:'unit',u:{id,paid,joined:false,...o}});
+  if(w.fill){P.wz=null;P.nav.pop();rP();toast(`${o.room}호 ${o.name}님을 등록했어요`);return}
   w.uid=id;w.hist=[];w.step='done';rP();
 }
 function wzSaveB(){
@@ -518,8 +532,8 @@ function lHome(){
   let h=`<div class="scr">`+topL()+fbCard();
   if(!S.buildings.length)return h+`<section class="card" style="text-align:center"><div style="max-width:220px;margin:0 auto">${bdraw({name:'우리 건물',spec:{floors:3,first:'home',same:true,n:2,per:[2,2,2],base:0,roof:0}},'view',{small:true})}</div>
     <h2 class="h1" style="margin-top:14px">건물을 먼저 등록해 볼까요?</h2><p class="mute" style="margin:6px 0 0">몇 층인지, 한 층에 몇 호인지만<br>알려주시면 돼요</p><button class="btn pri" style="margin-top:18px" data-a="addB">${ic('plus',20,2.4)}건물 등록하기</button></section></div>`;
-  if(!S.units.length)h+=`<section class="card"><p class="lab">${ic('user',18)}다음 할 일</p><h2 class="h1">세입자를 등록해 보세요</h2><p class="mute" style="margin:6px 0 0">납부일 저녁에 "월세 받으셨나요?"<br>먼저 물어봐 드려요</p>
-    <div class="btns"><label class="btn sec" for="${fid('ocr')}">${ic('cam',20)}계약서 찍기</label><button class="btn pri" data-a="addT">직접 입력</button></div><input type="file" id="${fid('ocr')}" class="vh" data-ch="ocr" accept="image/*" capture="environment"></section>`;
+  if(!S.units.length)h+=`<section class="card"><p class="lab">${ic('user',18)}다음 할 일</p><h2 class="h1">방마다 누가 사는지<br>채워볼까요?</h2><p class="mute" style="margin:6px 0 0">한 방씩 물어볼게요. 세입자를 등록하면<br>납부일 저녁에 "월세 받으셨나요?" 물어봐 드려요</p>
+    <div class="btns"><button class="btn pri" data-a="fill" data-b="${S.buildings[0].id}">${ic('user',20)}방 채우기 시작</button></div></section>`;
   if(asks.length&&DV.nt.ask){const u=asks[0];
     h+=`<section class="card"><p class="lab" style="color:var(--ai)">${ic('bell',18)}${u.payDay===D?`오늘 저녁 ${at-12}시 알림`:`${u.payDay}일이 납부일이었어요`}${asks.length>1?` · ${asks.length}곳 남음`:''}</p>
     <h2 class="h1">${esc(u.room)}호 ${esc(u.name)}님<br>${kindOf(u)} 받으셨나요?</h2><p class="amt">${man(dueAmt(u))}</p>${u.rent&&u.fee?`<p class="mute" style="margin:2px 0 0;font-size:.88em">월세 ${man(u.rent)} + 관리비 ${man(u.fee)}</p>`:''}
@@ -546,26 +560,72 @@ function lHome(){
 }
 function lBook(){
   use('ledger');
-  const bs=S.buildings.filter(b=>inB(b.id));
+  const bs=S.buildings.filter(b=>inB(b.id)),k=mkey(Y,M+P.bk);
   let h=`<div class="scr">${topL('장부')}`;
   if(!S.buildings.length)return h+`<section class="card" style="text-align:center"><h2 class="h1">등록된 건물이 없어요</h2><p class="mute">건물을 등록하면 여기에 그림으로 보여드려요</p><button class="btn pri" data-a="addB">${ic('plus',20,2.4)}건물 등록하기</button></section></div>`;
-  h+=`<div class="acts"><label class="act" for="${fid('ocr')}"><span class="sq c-b">${ic('cam')}</span>계약서 찍기</label>
+  const acts=`<div class="acts"><label class="act" for="${fid('ocr')}" data-a="ocrPre"><span class="sq c-b">${ic('cam')}</span>계약서 찍기</label>
    <button class="act" data-a="addT"><span class="sq c-g">${ic('pen')}</span>직접 입력</button>
    <button class="act" data-a="go" data-v="invite"><span class="sq c-r">${ic('inv')}</span>세입자 초대</button></div>
-  <input type="file" id="${fid('ocr')}" class="vh" data-ch="ocr" accept="image/*" capture="environment">
-  <div class="seg" role="group" style="margin-top:14px"><button class="${P.bmode==='draw'?'on':''}" data-a="bmode" data-v="draw">${ic('bldg',18)} 건물로 보기</button><button class="${P.bmode==='list'?'on':''}" data-a="bmode" data-v="list">${ic('list',18)} 목록으로 보기</button></div>`;
+  <input type="file" id="${fid('ocr')}" class="vh" data-ch="ocr" accept="image/*" capture="environment">`;
+  h+=`<div class="seg" role="group" style="margin-top:4px"><button class="${P.bmode==='draw'?'on':''}" data-a="bmode" data-v="draw">${ic('bldg',18)}건물로 보기</button><button class="${P.bmode==='list'?'on':''}" data-a="bmode" data-v="list">${ic('list',18)}목록으로 보기</button></div>`;
   if(P.bmode==='draw'){
-    for(const b of bs){const rs=allRooms(b),us=S.units.filter(u=>u.b===b.id),c=k=>us.filter(u=>stCls(u)===k).length;
-      h+=`<section class="card bdc"><h3>${esc(b.name)}<small class="mute" style="font-weight:600">${rs.length}호실 중 ${us.length}세대 입주</small></h3>${bdraw(b,'ledger')}${BLG}
-      <div class="chips" style="justify-content:center;margin-top:12px">${c('due')?`<span class="badge b-red">미납 ${c('due')}</span>`:''}${c('sent')?`<span class="badge b-org">확인 필요 ${c('sent')}</span>`:''}${rs.length-us.length?`<span class="badge b-gray">빈 방 ${rs.length-us.length}</span>`:''}</div>
-      <p class="nb" style="text-align:center">호실을 누르면 장부가 열려요</p></section>`}
-    return h+'</div>';
+    for(const b of bs){
+      const rs=allRooms(b),us=S.units.filter(u=>u.b===b.id),tr=us.filter(u=>tracked(u)&&(!u.start||u.start.slice(0,7)<=k));
+      const cnt=c=>us.filter(u=>stK(u,k)[1]===c).length,got=tr.filter(u=>u.paid[k]==='paid');
+      const vac=(b.vacant||[]).length,todo=pendRooms(b).length;
+      const amt=got.reduce((a,u)=>a+dueAmt(u),0),all=tr.reduce((a,u)=>a+dueAmt(u),0);
+      h+=`<section class="card bdc">
+       <div class="bdh"><div class="rt"><b class="bn">${esc(b.name)}</b><small>${rs.length}호실 · 입주 ${us.length}${vac?` · 공실 ${vac}`:''}</small></div>
+        <div class="mnav"><button class="ib" data-a="bm" data-d="-1" aria-label="이전 달">${ic('left',20)}</button><b>${k===MK?'이번 달':(k.slice(0,4)!==String(Y)?k.slice(2,4)+'년 ':'')+mlab(k)}</b><button class="ib" data-a="bm" data-d="1" ${P.bk>=0?'disabled':''} aria-label="다음 달">${ic('chev',20)}</button></div></div>
+       ${tr.length?`<p class="bds"><em><b>${tr.length}세대 중 ${got.length}세대</b> 받았어요</em><span>${man(amt)}${all>amt?` / ${man(all)}`:''}</span></p><div class="prog" style="margin:8px 0 2px"><i style="width:${all?amt/all*100:0}%"></i></div>`:''}
+       <div class="chips fch">${[['all','전체',''],['due','미납',cnt('red')],['sent','확인 필요',cnt('org')],['empty','빈 방',rs.length-us.length]].filter(x=>x[0]==='all'||x[2]).map(([v,t,n])=>`<button class="chip${P.bf===v?' on':''}" data-a="bf" data-v="${v}">${t}${n!==''?` <b>${n}</b>`:''}</button>`).join('')}</div>
+       ${bdraw(b,'ledger',{k,f:P.bf})}
+       <p class="nb" style="text-align:center;margin-top:6px">${bmax(b)>=7?'옆으로 밀면 나머지 호실도 보여요 · ':''}호실을 누르면 바로 확인하고 기록할 수 있어요</p>
+       ${todo?`<button class="fillb" data-a="fill" data-b="${b.id}"><span class="sq c-b">${ic('user',22)}</span><span class="rt"><b>아직 정리 안 된 방 ${todo}개</b><small>한 방씩 물어볼게요 · 세입자 또는 공실</small></span>${ic('chev',20)}</button>`:''}
+      </section>`;
+    }
+    return h+acts+'</div>';
   }
   const all=sortU(UB());
-  const f={all:()=>true,due:u=>['미납','확인 필요'].includes(st(u)[0]),end:u=>dday(u.end)<=90,app:u=>!u.joined};
-  const us=all.filter(f[P.lf]||f.all);
-  return h+`<div class="chips" style="margin-top:14px">${[['all','전체'],['due','미납·확인'],['end','만료 임박'],['app','앱 초대 전']].map(([k,t])=>`<button class="chip${P.lf===k?' on':''}" data-a="lf" data-v="${k}">${t} ${all.filter(f[k]).length}</button>`).join('')}</div>
-  <section class="card" style="padding-block:8px"><div class="list">${us.map(u=>`<button class="row" data-a="go" data-v="unit" data-id="${u.id}"><span class="av">${esc(u.room)}</span><span class="rt"><b>${esc(u.name)}</b><small>${curB()==='all'?esc(bOf(u.b)?.name||'')+' · ':''}${tracked(u)?`${kindOf(u)} ${man(dueAmt(u))} · ${u.payDay}일`:`전세 ${man(u.jeonse)}`}${u.joined?'':' · 앱 초대 전'}</small></span>${badge(st(u))}</button>`).join('')||'<p class="mute">해당하는 계약이 없어요</p>'}</div></section></div>`;
+  const fl={all:()=>true,due:u=>['미납','확인 필요'].includes(st(u)[0]),end:u=>dday(u.end)<=90,app:u=>!u.joined};
+  const us=all.filter(fl[P.lf]||fl.all);
+  return h+`<div class="chips" style="margin-top:14px">${[['all','전체'],['due','미납·확인'],['end','만료 임박'],['app','앱 초대 전']].map(([k,t])=>`<button class="chip${P.lf===k?' on':''}" data-a="lf" data-v="${k}">${t} ${all.filter(fl[k]).length}</button>`).join('')}</div>
+  <section class="card" style="padding-block:8px"><div class="list">${us.map(u=>`<button class="row" data-a="go" data-v="unit" data-id="${u.id}"><span class="av">${esc(u.room)}</span><span class="rt"><b>${esc(u.name)}</b><small>${curB()==='all'?esc(bOf(u.b)?.name||'')+' · ':''}${tracked(u)?`${kindOf(u)} ${man(dueAmt(u))} · ${u.payDay}일`:`전세 ${man(u.jeonse)}`}${u.joined?'':' · 앱 초대 전'}</small></span>${badge(st(u))}</button>`).join('')||'<p class="mute">해당하는 계약이 없어요</p>'}</div></section>${acts}</div>`;
+}
+function roomSheet(bid,key){
+  const b=bOf(bid),r=allRooms(b).find(x=>x.key===key),u=unitAt(bid,key),k=mkey(Y,M+P.bk);
+  if(!r)return;
+  if(u){const s=stK(u,k),p=u.paid[k],pre=u.start&&u.start.slice(0,7)>k;
+    sheet(`<div class="rsh-h"><span class="av">${esc(u.room)}</span><span class="rt"><b>${esc(u.name)}님</b><small>${esc(b.name)} · ${esc(u.type)}${u.joined?' · 앱 사용 중':' · 앱 초대 전'}</small></span>${badge(s)}</div>
+    ${tracked(u)?`<div class="rsh-m"><span>${k===MK?'이번 달':mlab(k)} ${kindOf(u)}</span><b>${won(dueAmt(u))}</b></div><p class="mute" style="margin:2px 0 0;font-size:.86em">${[u.rent?'월세 '+man(u.rent):'',u.fee?'관리비 '+man(u.fee):''].filter(Boolean).join(' + ')} · 매월 ${u.payDay}일</p>
+     ${pre?'':p==='paid'?`<button class="btn gr" style="margin-top:14px" data-a="rsUnpaid" data-id="${u.id}" data-m="${k}">받음 취소</button>`:`<button class="btn pri" style="margin-top:14px" data-a="rsPaid" data-id="${u.id}" data-m="${k}">${ic('check',20,2.6)}${p==='sent'?'입금 확인했어요':`${k===MK?'':mlab(k)+' '}${kindOf(u)} 받았어요`}</button>`}`
+     :`<div class="rsh-m"><span>전세금</span><b>${man(u.jeonse)}</b></div><p class="mute" style="margin:2px 0 0;font-size:.86em">${dot2(u.end)} 만료</p>`}
+    <div class="btns" style="margin-top:10px">${u.phone?`<a class="btn sec" href="${telHref(u.phone)}">${ic('phone',20)}전화</a><a class="btn sec" href="${smsHref(u.phone)}">${ic('msg',20)}문자</a>`:''}<button class="btn sec" data-a="go" data-v="unit" data-id="${u.id}">${ic('book',20)}장부</button></div>
+    ${u.joined?'':`<button class="lnk" style="display:block;margin:6px auto 0" data-a="inviteU" data-id="${u.id}">앱으로 초대하기</button>`}`);return}
+  const vac=isVac(b,key);
+  sheet(`<h2>${esc(r.name)}호 · ${vac?'공실':'빈 방'}</h2><p class="mute" style="margin:0">${vac?'지금 비어 있는 방이에요':'아직 누가 사는지 적지 않은 방이에요'}</p>
+   <button class="btn pri" style="margin-top:16px" data-a="emptyRoom" data-b="${bid}" data-k="${key}">${ic('user',20)}세입자 등록하기</button>
+   <label class="btn sec" style="margin-top:8px" for="${fid('ocr')}" data-a="ocrPre" data-b="${bid}" data-k="${key}">${ic('cam',20)}계약서 찍어서 등록</label>
+   <button class="btn gr" style="margin-top:8px" data-a="setVac" data-b="${bid}" data-k="${key}" data-on="${vac?'':'1'}">${vac?'공실 표시 지우기':'비어 있는 방이에요 (공실)'}</button>`);
+}
+function fillStart(bid,replace){use('twz');P.fill={b:bid,skip:[]};const e={v:'fill'};if(replace)P.nav[P.nav.length-1]=e;else P.nav.push(e);rP()}
+function vFill(){
+  const f=P.fill,b=f&&bOf(f.b);if(!b){P.nav.pop();return main()}
+  const all=allRooms(b),left=pendRooms(b),pend=pendRooms(b,f.skip),done=all.length-left.length,pct=Math.round(done/all.length*100);
+  const hd=`<header class="wzh"><button class="ib" data-a="back" aria-label="뒤로">${ic('back',26)}</button><div class="wzp" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(4,pct)}%"></i></div><span class="wzc">${done} / ${all.length}</span></header>`;
+  if(!pend.length){const us=S.units.filter(u=>u.b===b.id).length,vac=(b.vacant||[]).length;
+    return hd+`<div class="wz"><div class="wzf" style="text-align:center"><span class="ci" style="width:64px;height:64px;margin:14px auto 0">${ic('check',32,2.6)}</span>
+    ${Q(left.length?'여기까지 정리했어요':'모든 방을 정리했어요',`세입자 ${us}명 · 공실 ${vac}개${left.length?` · 나중에 할 방 ${left.length}개`:''}`)}
+    <div class="wzprev" style="margin-top:0">${bdraw(b,'fill',{small:true})}</div>
+    <div class="foot"><button class="btn pri" data-a="fillEnd">장부 보러 가기</button>${left.length?`<button class="btn gr" style="margin-top:8px" data-a="fillRetry">건너뛴 방 다시 보기</button>`:''}</div></div></div>`}
+  const cur=pend[0],a=`data-b="${b.id}" data-k="${cur.key}"`;
+  return hd+`<div class="wz"><div class="wzf">${Q(`${esc(cur.name)}호에는<br>세입자가 있나요?`,`${esc(b.name)} · 남은 방 ${pend.length}개`)}
+    <button class="opt" data-a="fillT" ${a}><span class="sq c-b">${ic('user',22)}</span><span class="rt"><b>네, 살고 있어요</b><small>이름과 계약 내용을 여쭤볼게요</small></span>${ic('chev',20)}</button>
+    <label class="opt" for="${fid('ocr')}" data-a="ocrPre" ${a} data-fill="1"><span class="sq c-t">${ic('cam',22)}</span><span class="rt"><b>계약서 찍어서 등록</b><small>사진으로 빠르게 채워요</small></span>${ic('chev',20)}</label>
+    <input type="file" id="${fid('ocr')}" class="vh" data-ch="ocr" accept="image/*" capture="environment">
+    <button class="opt" data-a="fillVac" ${a}><span class="sq c-g">${ic('home',22)}</span><span class="rt"><b>비어 있어요</b><small>공실로 표시해 둘게요</small></span></button>
+    <button class="lnk" style="align-self:center" data-a="fillSkip" ${a}>잘 모르겠어요 · 나중에 할게요</button>
+    <div class="wzprev">${bdraw(b,'fill',{cur:cur.key,small:true})}</div></div></div>`;
 }
 function vUnit(id){
   const u=unit(id);if(!u){P.nav.pop();return main()}
@@ -867,7 +927,7 @@ function main(){
   return({home:tHome,pay:tPay,req:tReq,news:tNews,more:tMore}[t]||tHome)();
 }
 function sub(o){
-  const m={unit:()=>vUnit(o.id),scan:()=>vScan(o),wz:wzView,notices:vNotices,compose:vCompose,contacts:vContacts,bldg:vBldg,invite:vInvite,policy:vPolicy,alerts:vAlerts,reqs:vReqs,account:vAccount,notif:vNotif,myhome:vMyHome,survey:vSurvey};
+  const m={unit:()=>vUnit(o.id),fill:vFill,scan:()=>vScan(o),wz:wzView,notices:vNotices,compose:vCompose,contacts:vContacts,bldg:vBldg,invite:vInvite,policy:vPolicy,alerts:vAlerts,reqs:vReqs,account:vAccount,notif:vNotif,myhome:vMyHome,survey:vSurvey};
   return(m[o.v]||main)();
 }
 function tabs(){
@@ -907,10 +967,12 @@ const demoData=()=>({name:'송예린',phone:'010-5550-2039',birth:'1998-04-12',t
 async function runOCR(file){
   if(!file)return;
   if(!S.buildings.length){toast('먼저 건물을 등록해 주세요');return}
+  closeSheet();const pre=P.ocrPre;P.ocrPre=null;
   const o={v:'scan',url:URL.createObjectURL(file)};P.nav.push(o);rP();
   await wait(2200);
   if(P.nav[P.nav.length-1]!==o)return;
-  twzStart(demoData(),{ocr:true,replace:true,step:'room'});
+  if(pre)twzStart({...demoData(),b:pre.b,key:pre.key,room:pre.room},{ocr:true,replace:true,step:'confirm',fill:pre.fill});
+  else twzStart(demoData(),{ocr:true,replace:true,step:'room'});
 }
 
 /* ---------- 내보내기 ---------- */
@@ -963,14 +1025,28 @@ const A={
   ctab:d=>{P.ctab=d.v;rP()},
   tpl:(d,el)=>{const t=TPL[d.i],f=el.closest('form');f.elements.title.value=t[1];f.elements.body.value=t[2]},
   edit:d=>{const u=unit(d.id);if(u)twzStart(JSON.parse(JSON.stringify(u)),{edit:u.id,step:'confirm'})},
-  inviteU:d=>{P.invU=d.id;P.nav.push({v:'invite'});rP()},
+  inviteU:d=>{closeSheet();P.invU=d.id;P.nav.push({v:'invite'});rP()},
   del:d=>{const u=unit(d.id);sheet(`<h2>${esc(u?.room)}호 계약을 지울까요?</h2><p class="mute">세입자가 나갔을 때 지워주세요. 납부 기록도 함께 사라져요.</p><div class="btns"><button class="btn gr" data-a="closeX">취소</button><button class="btn pri" style="background:var(--red);color:#fff" data-a="delYes" data-id="${d.id}">지우기</button></div>`)},
   delYes:d=>{send({t:'unitDel',id:d.id});closeSheet();P.nav=[];rP();toast('계약을 지웠어요. 방이 비었어요')},
   addExp:()=>{if(!S.buildings.length){toast('먼저 건물을 등록해 주세요');return}sheet(`<h2>지출 적기</h2><form data-f="exp">${curB()==='all'?`<label class="fld"><span>건물</span><select class="in" name="b" id="${fid('xb')}">${S.buildings.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></label>`:''}<div class="fld"><span>종류</span><div class="chips">${['공용관리비','수리비','공과금','세금','기타'].map((c,i)=>`<label class="chip"><input type="radio" name="cat" value="${c}" ${i===1?'checked':''}><span>${c}</span></label>`).join('')}</div></div><label class="fld unit"><span>금액</span><input class="in" id="${fid('xa')}" name="amt" inputmode="numeric" required placeholder="0"><em>원</em></label><label class="fld"><span>메모</span><input class="in" id="${fid('xm')}" name="memo" placeholder="예) 보일러 수리"></label><button class="btn pri" style="margin-top:16px" type="submit">추가하기</button></form>`)},
   addVendor:()=>sheet(`<h2>연락처 추가</h2><form data-f="vendor"><label class="fld"><span>이름</span><input class="in" id="${fid('vn')}" name="name" required placeholder="예) 박기사 전기"></label><div class="fld"><span>구분</span><div class="chips">${['수리 기사','부동산','청소','세무','기타'].map((c,i)=>`<label class="chip"><input type="radio" name="role" value="${c}" ${i?'':'checked'}><span>${c}</span></label>`).join('')}</div></div><label class="fld"><span>전화번호</span><input class="in" id="${fid('vp')}" name="phone" type="tel" inputmode="numeric" required placeholder="010-0000-0000"></label><button class="btn pri" style="margin-top:16px" type="submit">저장하기</button></form>`),
   addB:()=>{closeSheet();bwzStart()},
   addT:()=>twzStart(),
-  emptyRoom:d=>{const b=bOf(d.b),r=allRooms(b).find(x=>x.key===d.k);twzStart({b:d.b,key:d.k,room:r.name})},
+  emptyRoom:d=>{closeSheet();const b=bOf(d.b),r=allRooms(b).find(x=>x.key===d.k);twzStart({b:d.b,key:d.k,room:r.name})},
+  roomTap:d=>roomSheet(d.b,d.k),
+  rsPaid:d=>{const u=unit(d.id);closeSheet();use('paid');send({t:'paid',id:u.id,m:d.m,was:u.paid[d.m]||''});rP();toast(`${u.room}호 ${d.m===MK?'':mlab(d.m)+' '}${kindOf(u)} 받은 걸로 기록했어요`)},
+  rsUnpaid:d=>{closeSheet();send({t:'unpaid',id:d.id,m:d.m});rP();toast('받음을 취소했어요')},
+  setVac:d=>{closeSheet();send({t:'vacant',b:d.b,key:d.k,on:!!d.on});rP();toast(d.on?'공실로 표시했어요':'공실 표시를 지웠어요')},
+  ocrPre:d=>{if(d.k){const r=allRooms(bOf(d.b)).find(x=>x.key===d.k);P.ocrPre={b:d.b,key:d.k,room:r.name,fill:!!d.fill}}else P.ocrPre=null},
+  bm:d=>{P.bk=Math.min(0,Math.max(-11,P.bk+Number(d.d)));rP()},
+  bf:d=>{P.bf=d.v;rP()},
+  fill:d=>fillStart(d.b),
+  fillT:d=>{const r=allRooms(bOf(d.b)).find(x=>x.key===d.k);twzStart({b:d.b,key:d.k,room:r.name},{fill:true})},
+  fillVac:d=>{send({t:'vacant',b:d.b,key:d.k,on:true});rP()},
+  fillSkip:d=>{P.fill.skip.push(d.k);rP()},
+  fillRetry:()=>{P.fill.skip=[];rP()},
+  fillEnd:()=>{P.fill=null;P.nav=[];P.tab.L='book';P.bmode='draw';rP()},
+  wzCopy:d=>{const s=unit(d.id),w=P.wz;Object.assign(w.d,{type:s.type,deposit:s.type==='전세'?s.jeonse:s.deposit,rent:s.rent,fee:s.fee});if(s.payDay)w.d.payDay=s.payDay;else delete w.d.payDay;w.skip=true;wzAdv();wzScrollTop()},
   editB:d=>{const b=bOf(d.id)||{};sheet(`<h2>건물 정보 수정</h2><form data-f="bldg" data-id="${b.id}"><label class="fld"><span>건물 이름</span><input class="in" id="${fid('bn')}" name="name" required value="${esc(b.name||'')}"></label><label class="fld"><span>주소</span><input class="in" id="${fid('ba')}" name="addr" value="${esc(b.addr||'')}" placeholder="예) 관악구 신림동"></label><label class="fld"><span>월세 받는 계좌</span><input class="in" id="${fid('bc')}" name="acct" value="${esc(b.acct||'')}" placeholder="은행 계좌번호"></label><button class="btn pri" style="margin-top:16px" type="submit">저장하기</button></form>`)},
   editBS:d=>bwzEdit(bOf(d.id)),
   delB:d=>{send({t:'bldgDel',id:d.id});if(DV.b===d.id){DV.b=null;saveD()}rP();toast('건물을 지웠어요')},
@@ -1025,9 +1101,9 @@ const A={
   wzRoom:d=>{const w=P.wz;w.d.b=d.b;w.d.key=d.k;w.d.room=d.n;wzAdv();wzScrollTop()},
   wzEdit:d=>{const w=P.wz;w.hist.push(w.step);w.step=d.s;w.skip=true;rP();wzScrollTop()},
   wzSaveT:()=>wzSaveT(),
-  wzToT:()=>{const id=P.wz.bid;P.wz=null;P.nav.pop();twzStart({b:id})},
+  wzToT:()=>{const id=P.wz.bid;P.wz=null;fillStart(id,true)},
   wzInvite:()=>{const id=P.wz.uid;P.wz=null;P.invU=id;P.nav[P.nav.length-1]={v:'invite'};rP()},
-  wzMore:()=>{const b=P.wz.d.b;P.wz=null;P.nav.pop();twzStart({b})},
+  wzMore:()=>{const b=P.wz.d.b;P.wz=null;fillStart(b,true)},
   wzRename:d=>{const w=P.wz,r=allRooms(w.d).find(x=>x.key===d.k);sheet(`<h2>호실 이름 바꾸기</h2><form data-f="rename" data-k="${d.k}"><label class="fld"><span>부르는 이름</span><input class="in" name="v" id="${fid('rn')}" value="${esc(r.name)}" maxlength="10" autocomplete="off" style="font-size:1.3em;font-weight:800"></label><p class="nb" style="margin-left:0">예) 201 → 201-1, 가동 201, 상가A</p><button class="btn pri" style="margin-top:16px" type="submit">바꾸기</button></form>`);setTimeout(()=>document.getElementById(fid('rn'))?.select(),50)}
 };
 const F={

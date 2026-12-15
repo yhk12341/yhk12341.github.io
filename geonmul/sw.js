@@ -1,5 +1,5 @@
 /* 건물수첩 시연판 서비스 워커: 앱 파일을 저장해 두고, 새 버전이 있으면 다음 실행 때 반영한다. */
-const C='gsc-v3';
+const C='gsc-v4';
 const FILES=['./','index.html','app.js','qrcode.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
