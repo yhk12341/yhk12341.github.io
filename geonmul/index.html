@@ -263,10 +263,9 @@ a.plain{color:inherit;text-decoration:none}
 .days button.on{background:var(--ac);color:#fff}
 .endf{display:none}form:has(input[name=yrs][value=x]:checked) .endf{display:grid}
 .wzprev{margin-top:auto;padding:16px 0 4px}
-.wzprev .bd{max-width:300px}
 .row.cf{min-height:58px;padding:10px 0}.row.cf .rt small{font-size:.82em}.row.cf .rt b{font-size:1em}
 /* 건물 그림 */
-.bd{--fac:light-dark(#eef2f8,#2a2f39);--fac2:light-dark(#e1e8f1,#22262e);--edge:light-dark(#cbd5e2,#3b4250);--win:light-dark(#fff,#363c48);--gs:light-dark(rgba(30,50,90,.08),rgba(0,0,0,.35));margin:18px auto 4px;max-width:430px;overflow-x:auto;scrollbar-width:none}
+.bd{--fac:light-dark(#eef2f8,#2a2f39);--fac2:light-dark(#e1e8f1,#22262e);--edge:light-dark(#cbd5e2,#3b4250);--win:light-dark(#fff,#363c48);--gs:light-dark(rgba(30,50,90,.08),rgba(0,0,0,.35));margin:18px auto 4px;width:100%;max-width:min(430px,calc(90px + var(--n)*112px));overflow-x:auto;scrollbar-width:none}
 .bd::-webkit-scrollbar{display:none}
 .phone[data-ui=b] .bd{--fac:light-dark(#f2f2f2,#1d1d1d);--fac2:light-dark(#e8e8e8,#161616);--edge:light-dark(#d4d4d4,#3a3a3a);--win:light-dark(#fff,#2c2c2c)}
 .phone[data-ui=c] .bd{--fac:light-dark(#f0eefd,#2b2946);--fac2:light-dark(#e4e0fa,#23213a);--edge:light-dark(#d1cbf3,#46416e);--win:light-dark(#fff,#38355a)}
@@ -357,6 +356,24 @@ label.opt{cursor:pointer}
 .phone[data-ui=c] .wzh{background:var(--bg);color:var(--ink)}
 .phone[data-ui=c] .fb{background:#fff;color:var(--ac)}.phone[data-ui=c] .fb .go{background:var(--ac);color:#fff}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}button:active,.tile:active{transform:none}}
+/* 내 정보 카드 */
+.sum.prof{display:flex;align-items:center;gap:14px}
+.sum.prof .rt{flex:1}
+/* 시연용 자동 채우기 */
+.autob{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:12px;border:1.5px dashed color-mix(in srgb,var(--mute) 45%,transparent);border-radius:14px;background:transparent;color:var(--sub);font:inherit;font-size:.92em;font-weight:700}
+.autob i{font-style:normal;font-size:.78em;font-weight:800;padding:2px 7px;border-radius:99px;background:var(--fill);color:var(--mute)}
+.bdc .autob{margin:12px 0 0}
+/* 지역 고르기 */
+.rgl{margin:6px 0 10px;font-size:.88em;font-weight:700;color:var(--mute)}
+.rgg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rgb{min-height:52px;padding:8px 4px;border:0;border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:.95em;font-weight:700;letter-spacing:-.02em;box-shadow:0 1px 2px var(--line,rgba(0,0,0,.04))}
+.phone[data-ui=b] .rgb{background:var(--fill)}
+.rgb:active{background:var(--aw);color:var(--ac)}
+.rgc{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:0 0 14px;color:var(--mute)}
+.rgc button{border:0;background:var(--aw);color:var(--ac);font:inherit;font-weight:800;padding:7px 12px;border-radius:99px}
+.rgc span{font-weight:700;font-size:.92em}
+.rgnow{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 16px;padding:16px 18px;border:0;border-radius:16px;background:var(--aw);color:var(--ink);font:inherit;text-align:left}
+.rgnow .rt{flex:1}.rgnow small{display:block;color:var(--mute);font-size:.82em}.rgnow .go{color:var(--ac);font-weight:800;font-size:.9em}
 </style>
 </head>
 <body>

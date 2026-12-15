@@ -6,7 +6,7 @@
  */
 (()=>{
 /* 구글폼 '앱에 넣을 주소'(미리 채우기 주소). 시연 도우미에서 붙여넣어도 된다. */
-const FORM_URL='';
+const FORM_URL='https://docs.google.com/forms/d/e/1FAIpQLSdBCIZqb-jZA_ufm9RR04iYeWfX3Zc6lxYA0q4bvoO455QULg/viewform?usp=header';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -30,11 +30,12 @@ const nowT=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const cut=(s,n)=>String(s??'').slice(0,n);
 const jo=(w,a,b)=>{w=String(w);const c=w.charCodeAt(w.length-1);return w+((c>=0xac00&&c<=0xd7a3&&(c-0xac00)%28)?a:b)};
-const fmtPhone=v=>{const d=String(v).replace(/\D/g,'').slice(0,11);
+const fmtPhone=(v,tr)=>{const d=String(v).replace(/\D/g,'').slice(0,11);
+  if(tr){if(d.startsWith('02')){if(d.length===2)return'02-'}else{if(d.length===3)return d+'-';if(d.length===7)return d.slice(0,3)+'-'+d.slice(3)+'-'}}
   if(d.startsWith('02')){if(d.length<3)return d;if(d.length<6)return d.slice(0,2)+'-'+d.slice(2);if(d.length<10)return d.slice(0,2)+'-'+d.slice(2,5)+'-'+d.slice(5);return d.slice(0,2)+'-'+d.slice(2,6)+'-'+d.slice(6,10)}
   if(d.length<4)return d;if(d.length<8)return d.slice(0,3)+'-'+d.slice(3);if(d.length<11)return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7)};
 
-const IP={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',book:'M5 4h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3zM5 18a3 3 0 0 1 3-3h11',cal:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',chart:'M5 20V11M12 20V5M19 20v-7',more:'M5 12h.01M12 12h.01M19 12h.01',cam:'M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8',mega:'M3 10v4h4l8 5V5l-8 5zM19 9a4 4 0 0 1 0 6',phone:'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2',msg:'M4 5h16v11H9l-5 4z',plus:'M12 5v14M5 12h14',minus:'M5 12h14',chev:'M9 6l6 6-6 6',back:'M15 5l-7 7 7 7',down:'M6 9l6 6 6-6',left:'M15 6l-6 6 6 6',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21a2 2 0 0 0 4 0',tool:'M14.5 5.5a4 4 0 0 0 4 5.5l-8.5 8.5a2.1 2.1 0 0 1-3-3L15.5 8a4 4 0 0 0-1-2.5z',link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0',bldg:'M5 21V4h10v17M15 9h4v12M3 21h18M8 8h4M8 12h4M8 16h4',check:'M5 12l5 5 9-10',wallet:'M3 7h18v13H3zM3 7l3-4h11M16 13h2',send:'M4 12 20 4l-6 16-3-7z',inv:'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 21a7 7 0 0 1 11-5.7M19 14v6M16 17h6',doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2',pen:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',img:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01',copy:'M8 8h12v12H8zM16 8V4H4v12h4',type:'M4 7V5h16v2M12 5v14M9 19h6',help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01',out:'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',receipt:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',chat:'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',car:'M5 17v-5l2-5h10l2 5v5zM5 17v2M19 17v2M8 14h.01M16 14h.01',shop:'M4 10V20h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',dl:'M12 4v11M7 10l5 5 5-5M5 20h14',heart:'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10'};
+const IP={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',book:'M5 4h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3zM5 18a3 3 0 0 1 3-3h11',cal:'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',chart:'M5 20V11M12 20V5M19 20v-7',more:'M5 12h.01M12 12h.01M19 12h.01',cam:'M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8',mega:'M3 10v4h4l8 5V5l-8 5zM19 9a4 4 0 0 1 0 6',phone:'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2',msg:'M4 5h16v11H9l-5 4z',plus:'M12 5v14M5 12h14',minus:'M5 12h14',chev:'M9 6l6 6-6 6',back:'M15 5l-7 7 7 7',down:'M6 9l6 6 6-6',left:'M15 6l-6 6 6 6',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21a2 2 0 0 0 4 0',tool:'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z',inbox:'M3 13h5l1.5 3h5L16 13h5M5.5 5h13L21 13v6H3v-6z',link:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0',bldg:'M5 21V4h10v17M15 9h4v12M3 21h18M8 8h4M8 12h4M8 16h4',check:'M5 12l5 5 9-10',wallet:'M3 7h18v13H3zM3 7l3-4h11M16 13h2',send:'M4 12 20 4l-6 16-3-7z',inv:'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M3 21a7 7 0 0 1 11-5.7M19 14v6M16 17h6',doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2',pen:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',img:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01',copy:'M8 8h12v12H8zM16 8V4H4v12h4',type:'M4 7V5h16v2M12 5v14M9 19h6',help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01',out:'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',receipt:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',chat:'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',car:'M5 17v-5l2-5h10l2 5v5zM5 17v2M19 17v2M8 14h.01M16 14h.01',shop:'M4 10V20h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',dl:'M12 4v11M7 10l5 5 5-5M5 20h14',heart:'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10'};
 const ic=(n,s=24,w=2)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IP[n]}"/></svg>`;
 
 /* ---------- 저장 ---------- */
@@ -48,7 +49,7 @@ let RES=load(LSS,[]),OUT=load(LSO,[]);
 const saveD=()=>store(LSD,DV);
 const save=()=>store(LSR,S);
 const blank=base=>({room:null,ll:'',llPhone:'',ui:'a',base,form:'',snooze:{},sentAt:{},askNow:[],alerts:[],applied:[],buildings:[],units:[],exp:[],notices:[],reqs:[],vendors:[]});
-const USED={bwz:'건물 등록',twz:'세입자 등록',ocr:'계약서 찍기',ledger:'건물 장부 보기',invite:'세입자 초대',paid:'월세 확인',notice:'공지 보내기',exp:'지출 적기',cal:'달력',rev:'수익',export:'엑셀 받기',contacts:'연락처',reqs:'요청 확인'};
+const USED={auto:'자동 채우기(시연)',bwz:'건물 등록',twz:'세입자 등록',ocr:'계약서 찍기',ledger:'건물 장부 보기',invite:'세입자 초대',paid:'월세 확인',notice:'공지 보내기',exp:'지출 적기',cal:'달력',rev:'수익',export:'엑셀 받기',contacts:'연락처',reqs:'요청 확인'};
 const use=k=>{if(DV.role!=='L')return;DV.used=DV.used||{};if(!DV.used[k]){DV.used[k]=1;saveD()}};
 
 /* ---------- 화면 상태 ---------- */
@@ -234,6 +235,7 @@ function applyOp(op,local){
     case'join':{const x=unit(op.unit);if(x)x.joined=true}break;
     case'ui':S.ui=op.v;break;
     case'form':S.form=op.u||'';break;
+    case'auto':genAuto(op);break;
     case'demoAsk':S.askNow=S.units.filter(x=>tracked(x)&&started(x)&&!x.paid[MK]).map(x=>x.id);break;
   }
   S.applied.push(op.k);if(S.applied.length>900)S.applied=S.applied.slice(-700);
@@ -300,6 +302,108 @@ function afterOpen(){
 }
 const qrSvg=t=>{try{const q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true,alt:'QR 코드'})}catch(e){return''}};
 
+/* ---------- 지역 (시 → 구 → 동) ---------- */
+const RG_SEOUL={
+'강남구':'개포동 논현동 대치동 도곡동 삼성동 세곡동 수서동 신사동 압구정동 역삼동 율현동 일원동 자곡동 청담동',
+'강동구':'강일동 고덕동 길동 둔촌동 명일동 상일동 성내동 암사동 천호동',
+'강북구':'미아동 번동 수유동 우이동',
+'강서구':'가양동 개화동 공항동 등촌동 마곡동 방화동 염창동 외발산동 내발산동 화곡동',
+'관악구':'남현동 봉천동 신림동',
+'광진구':'광장동 구의동 군자동 능동 자양동 중곡동 화양동',
+'구로구':'가리봉동 개봉동 고척동 구로동 궁동 신도림동 오류동 온수동 천왕동 항동',
+'금천구':'가산동 독산동 시흥동',
+'노원구':'공릉동 상계동 월계동 중계동 하계동',
+'도봉구':'도봉동 방학동 쌍문동 창동',
+'동대문구':'답십리동 신설동 용두동 이문동 장안동 전농동 제기동 청량리동 회기동 휘경동',
+'동작구':'노량진동 대방동 동작동 본동 사당동 상도동 신대방동 흑석동',
+'마포구':'공덕동 구수동 노고산동 당인동 대흥동 도화동 동교동 마포동 망원동 상수동 상암동 서교동 성산동 신공덕동 신수동 아현동 연남동 염리동 용강동 중동 창전동 합정동',
+'서대문구':'남가좌동 냉천동 대신동 대현동 미근동 봉원동 북가좌동 북아현동 신촌동 연희동 영천동 옥천동 창천동 천연동 충정로 현저동 홍은동 홍제동',
+'서초구':'내곡동 반포동 방배동 서초동 신원동 양재동 염곡동 우면동 원지동 잠원동',
+'성동구':'금호동 도선동 마장동 사근동 상왕십리동 하왕십리동 성수동 송정동 옥수동 용답동 응봉동 행당동 홍익동',
+'성북구':'길음동 돈암동 동선동 동소문동 보문동 삼선동 상월곡동 하월곡동 석관동 성북동 안암동 장위동 정릉동 종암동',
+'송파구':'가락동 거여동 마천동 문정동 방이동 삼전동 석촌동 송파동 신천동 오금동 잠실동 장지동 풍납동',
+'양천구':'목동 신월동 신정동',
+'영등포구':'당산동 대림동 도림동 문래동 신길동 양평동 양화동 여의도동 영등포동',
+'용산구':'갈월동 남영동 도원동 동빙고동 서빙고동 동자동 문배동 보광동 산천동 신계동 신창동 용문동 용산동 원효로 이촌동 이태원동 청파동 한강로 한남동 효창동 후암동',
+'은평구':'갈현동 구산동 녹번동 대조동 불광동 수색동 신사동 역촌동 응암동 증산동 진관동',
+'종로구':'가회동 계동 구기동 교남동 명륜동 무악동 부암동 사직동 삼청동 숭인동 신영동 옥인동 이화동 동숭동 창신동 청운동 평창동 행촌동 혜화동 홍지동 효제동',
+'중구':'광희동 남대문로 다산동 만리동 명동 무학동 묵정동 신당동 을지로 장충동 정동 중림동 충무로 필동 황학동 회현동 흥인동',
+'중랑구':'망우동 면목동 묵동 상봉동 신내동 중화동'};
+const RG_OTHER={
+'부산':'강서구 금정구 기장군 남구 동구 동래구 부산진구 북구 사상구 사하구 서구 수영구 연제구 영도구 중구 해운대구',
+'대구':'군위군 남구 달서구 달성군 동구 북구 서구 수성구 중구',
+'인천':'강화군 계양구 남동구 동구 미추홀구 부평구 서구 연수구 옹진군 중구',
+'광주':'광산구 남구 동구 북구 서구',
+'대전':'대덕구 동구 서구 유성구 중구',
+'울산':'남구 동구 북구 울주군 중구',
+'세종':'세종시',
+'경기':'고양시 과천시 광명시 광주시 구리시 군포시 김포시 남양주시 동두천시 부천시 성남시 수원시 시흥시 안산시 안성시 안양시 양주시 오산시 용인시 의왕시 의정부시 이천시 파주시 평택시 포천시 하남시 화성시 여주시 양평군 가평군 연천군',
+'강원':'강릉시 동해시 삼척시 속초시 원주시 춘천시 태백시 그 밖의 군',
+'충북':'제천시 청주시 충주시 그 밖의 군',
+'충남':'계룡시 공주시 논산시 당진시 보령시 서산시 아산시 천안시 그 밖의 군',
+'전북':'군산시 김제시 남원시 익산시 전주시 정읍시 그 밖의 군',
+'전남':'광양시 나주시 목포시 순천시 여수시 그 밖의 군',
+'경북':'경산시 경주시 구미시 김천시 문경시 상주시 안동시 영주시 영천시 포항시 그 밖의 군',
+'경남':'거제시 김해시 밀양시 사천시 양산시 진주시 창원시 통영시 그 밖의 군',
+'제주':'서귀포시 제주시'};
+const RG_SI=['서울',...Object.keys(RG_OTHER)];
+const rgGus=si=>si==='서울'?Object.keys(RG_SEOUL):(RG_OTHER[si]||'').split(' ');
+const rgDongs=(si,gu)=>si==='서울'&&RG_SEOUL[gu]?RG_SEOUL[gu].split(' '):[];
+function regionPick(d){
+  const g=d.rg||{},grid=(a,act)=>`<div class="rgg">${a.map(x=>`<button type="button" class="rgb" data-a="${act}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+  const crumb=g.si?`<div class="rgc"><button type="button" data-a="rgBack" data-l="0">${esc(g.si)}</button>${g.gu?`${ic('chev',16)}<button type="button" data-a="rgBack" data-l="1">${esc(g.gu)}</button>`:''}${ic('chev',16)}<span>${g.gu?'동':g.si==='서울'?'구':'시·구'}</span></div>`:'';
+  if(!g.si)return`${d.addr?`<button type="button" class="rgnow" data-a="wzSkip" data-k="addr" data-v="${esc(d.addr)}"><span class="rt"><small>지금 주소</small><b>${esc(d.addr)}</b></span><span class="go">그대로 둘게요</span></button>`:''}<p class="rgl">시·도</p>${grid(RG_SI,'rgSi')}`;
+  if(!g.gu)return crumb+grid(rgGus(g.si),'rgGu');
+  const ds=rgDongs(g.si,g.gu);
+  if(ds.length&&!g.self)return crumb+grid(ds,'rgDong')+`<button type="button" class="lnk" style="align-self:center;margin-top:14px" data-a="rgSelf">찾는 동이 없어요 · 직접 적을게요</button>`;
+  return crumb+`<form data-f="wz" class="wzf"><input class="big" name="v" id="${fid('wbd')}" placeholder="예) 신림동" autocomplete="off" maxlength="20">${wzFoot()}</form>`;
+}
+
+/* ---------- 시연용: 평균적인 건물로 자동 채우기 (진짜 앱에서는 뺄 것) ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const AU_N1='김이박최정강조윤장임한오서신권황안송류홍'.split(''),AU_N2=['민지','서연','영수','준호','하늘','지훈','수빈','예린','도윤','현우','지아','태윤','유진','성민','다은','건우','소희','재원','나연','동현','시우','채원','민혁','가은'];
+const AU_SHOP=['망원분식','하나부동산','동네세탁','온누리약국','카페 봄','행복미용실'];
+function genAuto(op){
+  const r=rng(op.seed),pick=a=>a[Math.floor(r()*a.length)],ri=(a,b)=>a+Math.floor(r()*(b-a+1));
+  const [y,m,dd]=op.d.split('-').map(Number),mk=mkey(y,m-1),sid=op.seed.toString(36);let n=0;
+  if(op.newB&&!S.buildings.length){
+    S.buildings.push({id:'b'+sid,name:'행복빌라',addr:'서울 관악구 신림동',acct:'국민 123456-78-901234',holder:S.ll||'',spec:{floors:4,first:'shop',same:false,n:3,per:[2,3,3,3],base:0,roof:1},names:{},vacant:[]});
+  }
+  const bs=S.buildings.filter(b=>!op.b||b.id===op.b),made=[];
+  for(const b of bs){
+    const rooms=pendRooms(b),shopF=b.spec?.first==='shop';
+    rooms.forEach((rm,i)=>{
+      if(rooms.length>=5&&i>0&&r()<.1){b.vacant=(b.vacant||[]).filter(x=>x!==rm.key).concat(rm.key);return}
+      const shop=shopF&&rm.key.startsWith('F1-'),low=rm.key.startsWith('B')||rm.key.startsWith('R');
+      const x=r(),type=shop?'월세':x<.12?'전세':x<.22?'반전세':'월세';
+      let deposit,rent,fee;
+      if(shop){deposit=ri(2,5)*1000;rent=ri(10,18)*10;fee=10}
+      else if(type==='전세'){deposit=ri(12,24)*1000;rent=0;fee=pick([0,0,5])}
+      else if(type==='반전세'){deposit=ri(5,10)*1000;rent=ri(4,7)*5;fee=pick([5,7])}
+      else{deposit=pick([500,1000,1000,1500,2000]);rent=low?ri(7,9)*5:ri(9,14)*5;fee=pick([5,5,7,8,10])}
+      const ago=ri(2,22),sd=new Date(y,m-1-ago,ri(1,28)),ed=new Date(sd.getFullYear()+(shop?2:2),sd.getMonth(),sd.getDate()-1);
+      const tr=(rent+fee)>0,payDay=tr?pick([1,5,5,10,10,15,20,25]):0;
+      const u={id:'u'+sid+'_'+(n++),b:b.id,key:rm.key,room:rm.name,name:shop?pick(AU_SHOP):pick(AU_N1)+pick(AU_N2),phone:`010-5550-${ri(1000,9999)}`,birth:'',type,deposit:deposit*1e4,rent:rent*1e4,fee:fee*1e4,jeonse:type==='전세'?deposit*1e4:0,payDay,start:ds(sd),end:ds(ed),parking:r()<.3,note:'',paid:{},joined:false};
+      if(tr){for(let k=1;k<=ago;k++)u.paid[mkey(y,m-1-k)]='paid';}
+      S.units.push(u);made.push(u);
+      if(b.vacant)b.vacant=b.vacant.filter(x=>x!==rm.key);
+    });
+  }
+  // 이번 달: 납부일이 지난 집은 대부분 받음, 한두 곳은 확인 필요·미납
+  const due=made.filter(u=>u.payDay&&u.payDay<=dd);
+  due.forEach((u,i)=>{const x=r();if(i===0&&due.length>=3)return;if(i===1&&due.length>=4){u.paid[mk]='sent';S.sentAt[u.id]=`${m}월 ${Math.max(1,dd-1)}일 21:14`;return}if(x<.85)u.paid[mk]='paid'});
+  const late=made.find(u=>u.payDay&&u.payDay<=dd&&!u.paid[mk]&&u.paid[mkey(y,m-2)]);if(late&&made.length>=6)delete late.paid[mkey(y,m-2)];
+  for(const b of bs){for(let k=0;k<4;k++){const key=mkey(y,m-1-k);
+    S.exp.push({id:'e'+sid+'_'+(n++),b:b.id,m:key,cat:'공용관리비',amt:ri(9,16)*1e4,memo:'계단 청소·공용 전기'});
+    if(r()<.6)S.exp.push({id:'e'+sid+'_'+(n++),b:b.id,m:key,cat:'공과금',amt:ri(4,9)*1e4,memo:'공용 수도'});
+    if(k===1||r()<.25)S.exp.push({id:'e'+sid+'_'+(n++),b:b.id,m:key,cat:'수리비',amt:ri(8,30)*1e4,memo:pick(['보일러 수리','현관 도어락 교체','배수구 막힘','전등 교체'])})}}
+  const ten=made.filter(u=>u.type!=='전세');
+  if(ten.length>=2){
+    S.reqs.push({id:'r'+sid+'a',u:ten[ten.length-1].id,cat:'수리',title:'화장실 물이 잘 안 내려가요',body:'어제 저녁부터 그래요',date:op.d,status:'접수',photo:true});
+    S.reqs.push({id:'r'+sid+'b',u:ten[0].id,cat:'건의',title:'복도 전등이 깜빡여요',body:'',date:ds(new Date(y,m-1,dd-6)),status:'완료',photo:false});
+  }
+}
+
 /* ---------- 의견 (구글폼) ---------- */
 const formBase=()=>S?.form||load(LSF,'')||FORM_URL;
 function recText(){
@@ -313,11 +417,10 @@ function formUrl(){
   return u.replace('__REC__',encodeURIComponent(recText())).replace('__AREA__',encodeURIComponent(area));
 }
 function openFeedback(){
-  closeSheet();const u=formUrl();
-  if(u){window.open(u,'_blank','noopener');return}
-  P.page=null;P.nav=[{v:'survey'}];rP();
+  closeSheet();use('fb');window.open(FORM_URL,'_blank','noopener');
 }
 const fbSheet=()=>sheet(`<div style="text-align:center;padding:6px 0"><span class="ci" style="width:64px;height:64px;margin:0 auto 12px">${ic('chat',30)}</span><h2>써보신 느낌을 들려주세요</h2><p class="mute" style="margin:0">앱 사용 느낌과 임대하시는 환경을<br>2분만 여쭤볼게요.</p><button class="btn pri" style="margin-top:18px" data-a="feedback">의견 남기기</button><button class="btn gr" style="margin-top:8px" data-a="closeX">나중에</button></div>`);
+const autoBtn=(b,t,nb)=>`<button class="autob" data-a="auto" data-b="${b}"${nb?' data-n="1"':''}><i>시연용</i>${t}</button>`;
 const fbCard=()=>`<button class="fb" data-a="feedback"><span class="rt"><b>써보신 의견을 들려주세요</b><small>2분이면 끝나요 · 앱을 만드는 데 꼭 반영할게요</small></span><span class="go">의견 남기기</span></button>`;
 
 /* ---------- 시작·가입 ---------- */
@@ -427,9 +530,8 @@ function wzB(w){
     case'name':return`<form data-f="wz" class="wzf">${Q(w.first?'첫 건물을 등록해 볼까요?<br>건물 이름이 뭐예요?':'건물 이름이 뭐예요?','세입자 앱에도 이 이름으로 보여요')}
       <input class="big" name="v" id="${fid('wbn')}" value="${esc(d.name)}" placeholder="예) 행복빌라" autocomplete="off" maxlength="30">
       ${w.first?`<button type="button" class="lnk" style="align-self:flex-start" data-a="wzClose">나중에 등록할게요</button>`:''}${wzFoot()}</form>`;
-    case'addr':return`<form data-f="wz" class="wzf">${Q(`${esc(jo(d.name,'은','는'))} 어디에 있나요?`,'구와 동까지만 적어도 돼요')}
-      <input class="big" name="v" id="${fid('wba')}" value="${esc(d.addr)}" placeholder="예) 관악구 신림동" autocomplete="off" maxlength="60">
-      <div class="chips" style="margin-top:14px">${['관악구 신림동','서대문구 신촌동','마포구 망원동','동작구 상도동'].map(a=>`<button type="button" class="chip" data-a="wzFill" data-v="${a}">${a}</button>`).join('')}</div>${wzFoot()}</form>`;
+    case'addr':return`<div class="wzf">${Q(`${esc(jo(d.name,'은','는'))} 어디에 있나요?`,'시·구·동 순서로 골라주세요')}${regionPick(d)}
+      ${d.rg?.gu?'':`<button type="button" class="lnk" style="align-self:center;margin-top:16px" data-a="wzSkip" data-k="addr" data-v="">나중에 적을게요</button>`}</div>`;
     case'floors':return`<div class="wzf">${Q('몇 층 건물인가요?','지하와 옥탑은 빼고 세어 주세요')}${stp('floors',s.floors,'층')}${prev()}${wzFoot('다음','wzNext')}</div>`;
     case'first':return`<div class="wzf">${Q('1층은 어떻게 쓰고 있나요?')}
       ${opt('first','home','집이 있어요','1층에도 세입자가 살아요',s.first==='home','home')}
@@ -449,7 +551,7 @@ function wzB(w){
       <button type="button" class="lnk" style="align-self:flex-start" data-a="wzSkipAcct">나중에 적을게요</button>${wzFoot('등록 마치기')}</form>`;
     case'done':{const b=bOf(w.bid)||{...d};return`<div class="wzf" style="text-align:center"><span class="ci" style="width:64px;height:64px;margin:18px auto 0">${ic('check',32,2.6)}</span>
       ${Q(`${esc(jo(b.name,'을','를'))} 등록했어요`,`모두 ${allRooms(b).length}호실이에요.<br>이제 방마다 누가 사는지 채워볼까요?`)}${bdraw({...b,id:null},'view',{small:true})}
-      <div class="foot"><button class="btn pri" data-a="wzToT">방 채우기 시작</button><button class="btn gr" style="margin-top:8px" data-a="wzClose">나중에 할게요</button></div></div>`}
+      <div class="foot"><button class="btn pri" data-a="wzToT">방 채우기 시작</button>${autoBtn(w.bid,'평균적인 세입자로 자동 채우기')}<button class="btn gr" style="margin-top:8px" data-a="wzClose">나중에 할게요</button></div></div>`}
   }
   return'';
 }
@@ -531,9 +633,9 @@ function lHome(){
   const at=Number(DV.nt.askTime||20);
   let h=`<div class="scr">`+topL()+fbCard();
   if(!S.buildings.length)return h+`<section class="card" style="text-align:center"><div style="max-width:220px;margin:0 auto">${bdraw({name:'우리 건물',spec:{floors:3,first:'home',same:true,n:2,per:[2,2,2],base:0,roof:0}},'view',{small:true})}</div>
-    <h2 class="h1" style="margin-top:14px">건물을 먼저 등록해 볼까요?</h2><p class="mute" style="margin:6px 0 0">몇 층인지, 한 층에 몇 호인지만<br>알려주시면 돼요</p><button class="btn pri" style="margin-top:18px" data-a="addB">${ic('plus',20,2.4)}건물 등록하기</button></section></div>`;
-  if(!S.units.length)h+=`<section class="card"><p class="lab">${ic('user',18)}다음 할 일</p><h2 class="h1">방마다 누가 사는지<br>채워볼까요?</h2><p class="mute" style="margin:6px 0 0">한 방씩 물어볼게요. 세입자를 등록하면<br>납부일 저녁에 "월세 받으셨나요?" 물어봐 드려요</p>
-    <div class="btns"><button class="btn pri" data-a="fill" data-b="${S.buildings[0].id}">${ic('user',20)}방 채우기 시작</button></div></section>`;
+    <h2 class="h1" style="margin-top:14px">건물을 먼저 등록해 볼까요?</h2><p class="mute" style="margin:6px 0 0">몇 층인지, 한 층에 몇 호인지만<br>알려주시면 돼요</p><button class="btn pri" style="margin-top:18px" data-a="addB">${ic('plus',20,2.4)}건물 등록하기</button>${autoBtn('','예시 건물로 바로 써보기',1)}</section></div>`;
+  if(!S.units.length&&!DV.fillLater)h+=`<section class="card"><p class="lab">${ic('user',18)}다음 할 일</p><h2 class="h1">방마다 누가 사는지<br>채워볼까요?</h2><p class="mute" style="margin:6px 0 0">한 방씩 물어볼게요. 세입자를 등록하면<br>납부일 저녁에 "월세 받으셨나요?" 물어봐 드려요</p>
+    <div class="btns"><button class="btn gr" data-a="fillLater">나중에</button><button class="btn pri" data-a="fill" data-b="${S.buildings[0].id}">방 채우기</button></div>${autoBtn(S.buildings[0].id,'평균적인 세입자로 자동 채우기')}</section>`;
   if(asks.length&&DV.nt.ask){const u=asks[0];
     h+=`<section class="card"><p class="lab" style="color:var(--ai)">${ic('bell',18)}${u.payDay===D?`오늘 저녁 ${at-12}시 알림`:`${u.payDay}일이 납부일이었어요`}${asks.length>1?` · ${asks.length}곳 남음`:''}</p>
     <h2 class="h1">${esc(u.room)}호 ${esc(u.name)}님<br>${kindOf(u)} 받으셨나요?</h2><p class="amt">${man(dueAmt(u))}</p>${u.rent&&u.fee?`<p class="mute" style="margin:2px 0 0;font-size:.88em">월세 ${man(u.rent)} + 관리비 ${man(u.fee)}</p>`:''}
@@ -550,7 +652,7 @@ function lHome(){
     <button class="tile" data-a="tab" data-t="book"><span class="sq c-b">${ic('bldg')}</span>건물 장부</button>
     <button class="tile" data-a="go" data-v="compose"><span class="sq c-o">${ic('mega')}</span>공지 보내기</button>
     <button class="tile" data-a="addExp"><span class="sq c-t">${ic('receipt')}</span>지출 적기</button>
-    <button class="tile" data-a="go" data-v="reqs"><span class="sq c-r">${ic('tool')}</span>세입자 요청${reqs.length?`<span class="badge b-red cnt">${reqs.length}</span>`:''}</button></div>`;
+    <button class="tile" data-a="go" data-v="reqs"><span class="sq c-r">${ic('inbox')}</span>세입자 요청${reqs.length?`<span class="badge b-red cnt">${reqs.length}</span>`:''}</button></div>`;
   const up=[];
   for(const u of us){const n=dday(u.end);if(n>=0&&n<=120)up.push({n,t:`${u.room}호 ${u.name}님 계약 만료`,k:'end'})}
   for(const x of S.notices)if(x.sched&&(x.b==='all'||inB(x.b))){const n=dday(x.sched);if(n>=0&&n<=60)up.push({n,t:x.title,k:'note'})}
@@ -581,7 +683,7 @@ function lBook(){
        <div class="chips fch">${[['all','전체',''],['due','미납',cnt('red')],['sent','확인 필요',cnt('org')],['empty','빈 방',rs.length-us.length]].filter(x=>x[0]==='all'||x[2]).map(([v,t,n])=>`<button class="chip${P.bf===v?' on':''}" data-a="bf" data-v="${v}">${t}${n!==''?` <b>${n}</b>`:''}</button>`).join('')}</div>
        ${bdraw(b,'ledger',{k,f:P.bf})}
        <p class="nb" style="text-align:center;margin-top:6px">${bmax(b)>=7?'옆으로 밀면 나머지 호실도 보여요 · ':''}호실을 누르면 바로 확인하고 기록할 수 있어요</p>
-       ${todo?`<button class="fillb" data-a="fill" data-b="${b.id}"><span class="sq c-b">${ic('user',22)}</span><span class="rt"><b>아직 정리 안 된 방 ${todo}개</b><small>한 방씩 물어볼게요 · 세입자 또는 공실</small></span>${ic('chev',20)}</button>`:''}
+       ${todo?autoBtn(b.id,`남은 방 ${todo}개 자동으로 채우기`):''}${todo?`<button class="fillb" data-a="fill" data-b="${b.id}"><span class="sq c-b">${ic('user',22)}</span><span class="rt"><b>아직 정리 안 된 방 ${todo}개</b><small>한 방씩 물어볼게요 · 세입자 또는 공실</small></span>${ic('chev',20)}</button>`:''}
       </section>`;
     }
     return h+acts+'</div>';
@@ -612,19 +714,20 @@ function fillStart(bid,replace){use('twz');P.fill={b:bid,skip:[]};const e={v:'fi
 function vFill(){
   const f=P.fill,b=f&&bOf(f.b);if(!b){P.nav.pop();return main()}
   const all=allRooms(b),left=pendRooms(b),pend=pendRooms(b,f.skip),done=all.length-left.length,pct=Math.round(done/all.length*100);
-  const hd=`<header class="wzh"><button class="ib" data-a="back" aria-label="뒤로">${ic('back',26)}</button><div class="wzp" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(4,pct)}%"></i></div><span class="wzc">${done} / ${all.length}</span></header>`;
+  const hd=`<header class="wzh"><button class="ib" data-a="back" aria-label="뒤로">${ic('back',26)}</button><div class="wzp" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(4,pct)}%"></i></div><button class="lnk" data-a="fillQuit">그만하기</button></header>`;
   if(!pend.length){const us=S.units.filter(u=>u.b===b.id).length,vac=(b.vacant||[]).length;
     return hd+`<div class="wz"><div class="wzf" style="text-align:center"><span class="ci" style="width:64px;height:64px;margin:14px auto 0">${ic('check',32,2.6)}</span>
     ${Q(left.length?'여기까지 정리했어요':'모든 방을 정리했어요',`세입자 ${us}명 · 공실 ${vac}개${left.length?` · 나중에 할 방 ${left.length}개`:''}`)}
     <div class="wzprev" style="margin-top:0">${bdraw(b,'fill',{small:true})}</div>
     <div class="foot"><button class="btn pri" data-a="fillEnd">장부 보러 가기</button>${left.length?`<button class="btn gr" style="margin-top:8px" data-a="fillRetry">건너뛴 방 다시 보기</button>`:''}</div></div></div>`}
   const cur=pend[0],a=`data-b="${b.id}" data-k="${cur.key}"`;
-  return hd+`<div class="wz"><div class="wzf">${Q(`${esc(cur.name)}호에는<br>세입자가 있나요?`,`${esc(b.name)} · 남은 방 ${pend.length}개`)}
+  return hd+`<div class="wz"><div class="wzf">${Q(`${esc(cur.name)}호에는<br>세입자가 있나요?`,`${esc(b.name)} · ${done}/${all.length} 정리 · 남은 방 ${pend.length}개`)}
     <button class="opt" data-a="fillT" ${a}><span class="sq c-b">${ic('user',22)}</span><span class="rt"><b>네, 살고 있어요</b><small>이름과 계약 내용을 여쭤볼게요</small></span>${ic('chev',20)}</button>
     <label class="opt" for="${fid('ocr')}" data-a="ocrPre" ${a} data-fill="1"><span class="sq c-t">${ic('cam',22)}</span><span class="rt"><b>계약서 찍어서 등록</b><small>사진으로 빠르게 채워요</small></span>${ic('chev',20)}</label>
     <input type="file" id="${fid('ocr')}" class="vh" data-ch="ocr" accept="image/*" capture="environment">
     <button class="opt" data-a="fillVac" ${a}><span class="sq c-g">${ic('home',22)}</span><span class="rt"><b>비어 있어요</b><small>공실로 표시해 둘게요</small></span></button>
-    <button class="lnk" style="align-self:center" data-a="fillSkip" ${a}>잘 모르겠어요 · 나중에 할게요</button>
+    <button class="lnk" style="align-self:center" data-a="fillSkip" ${a}>잘 모르겠어요 · 이 방은 나중에</button>
+    ${autoBtn(b.id,'나머지 방 자동으로 채우기')}
     <div class="wzprev">${bdraw(b,'fill',{cur:cur.key,small:true})}</div></div></div>`;
 }
 function vUnit(id){
@@ -703,12 +806,12 @@ function lRev(){
 }
 const rowsCard=rows=>`<section class="card" style="padding-block:6px"><div class="list">${rows.map(([v,i,c,t,r,a])=>`<button class="row" data-a="${a||'go'}" data-v="${v}"><span class="sq ${c}">${ic(i,22)}</span><span class="rt"><b>${t}</b></span>${r?`<span class="rv">${r}</span>`:''}${ic('chev',20)}</button>`).join('')}</div></section>`;
 const dispLabel=()=>`글씨 ${({m:'보통',l:'크게',xl:'아주 크게'})[DV.font]} · ${({sys:'자동',light:'밝게',dark:'어둡게'})[DV.theme]}`;
-const profileCard=sub=>`<button class="card sum ok" data-a="go" data-v="account"><span class="ci">${ic('user',26)}</span><span class="rt"><b style="font-size:1.15em">${esc(DV.name)}님</b><small>${sub}</small></span>${ic('chev',22)}</button>`;
+const profileCard=sub=>`<button class="card sum ok prof" data-a="go" data-v="account"><span class="ci">${ic('user',26)}</span><span class="rt"><b style="font-size:1.15em">${esc(DV.name)}님</b><small>${sub}</small></span>${ic('chev',22)}</button>`;
 function lMore(){
   const open=S.reqs.filter(r=>r.status!=='완료').length;
   return `<div class="scr"><header class="top"><h1>더보기</h1></header>
   ${profileCard(`집주인 · 건물 ${S.buildings.length}곳 · 세입자 ${S.units.length}명`)}
-  ${rowsCard([['bldg','bldg','c-b','건물 관리',S.buildings.length+'곳'],['notices','mega','c-o','보낸 공지'],['reqs','tool','c-r','세입자 요청',open?open+'건':''],['contacts','phone','c-t','연락처']])}
+  ${rowsCard([['bldg','bldg','c-b','건물 관리',S.buildings.length+'곳'],['notices','mega','c-o','보낸 공지'],['reqs','inbox','c-r','세입자 요청',open?open+'건':''],['contacts','phone','c-t','연락처']])}
   ${rowsCard([['notif','bell','c-g','알림 설정'],['','type','c-g','화면 설정',dispLabel(),'disp']])}
   ${rowsCard([['','chat','c-b','의견 남기기','','feedback'],['','help','c-g','도움말 · 고객센터','','help'],['','out','c-g','시연 초기화','','resetAsk']])}</div>`;
 }
@@ -899,16 +1002,14 @@ function vDemo(){
   const link=BASE+(DEFAULT_RELAY?'':`?relay=${encodeURIComponent(RELAY)}`);
   const inRoom=!!(DV.room&&S&&DV.logged);
   const stand=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  const fu=load(LSF,'')||S?.form||FORM_URL;
-  return subT('시연 도우미')+`<div class="scr">
+    return subT('시연 도우미')+`<div class="scr">
   <section class="card"><h3>연결 ${connHtml()}</h3><p class="mute" style="margin:4px 0 0">${inRoom?`시연 코드 ${esc(S.room)} · 이 폰은 ${DV.role==='L'?'집주인':'세입자'} 폰`:'아직 연결된 시연이 없어요. 집주인 폰에서 건물과 세입자를 등록한 뒤, 초대 코드로 이 폰을 연결하세요.'}</p></section>
   <section class="card"><h3>집주인 폰에서 열기</h3><p class="subc" style="margin:4px 0 0">집주인 분 휴대폰 카메라로 이 QR을 찍으면 앱이 열려요.</p><div class="qr">${qrSvg(link)}</div><p class="mute" style="text-align:center;font-size:.85em;word-break:break-all;margin:10px 0 0">${esc(link)}</p><div class="btns"><button class="btn sec" data-a="copyUrl" data-u="${esc(link)}">${ic('copy',20)}주소 복사</button></div></section>
-  <section class="card"><h3>의견 조사 (구글폼)</h3><p class="subc" style="margin:4px 0 0">${fu?'집주인 폰의 "의견 남기기"를 누르면 구글폼이 열리고, 지역과 시연 기록이 미리 채워져요.':'구글폼 주소가 없으면 앱 안 설문이 열리고 응답은 이 폰에 모여요.'}</p>
-  <form data-f="formUrl"><label class="fld"><span>구글폼 '앱에 넣을 주소'</span><input class="in" name="u" id="${fid('fu')}" value="${esc(fu)}" placeholder="https://docs.google.com/forms/…" autocomplete="off"></label><button class="btn gr" style="margin-top:10px" type="submit">저장</button></form></section>
   ${inRoom?`<section class="card"><h3>화면 디자인</h3><p class="mute" style="margin:0 0 10px">두 폰이 함께 바뀌어요</p><div class="seg">${[['a','A 깔끔한'],['b','B 큰 글씨'],['c','C 컬러']].map(([v,t])=>`<button class="${S.ui===v?'on':''}" data-a="setUi" data-v="${v}">${t}</button>`).join('')}</div></section>
   <section class="card"><h3>앱 알림 보여주기</h3><div class="list">
    <button class="row" data-a="demoAsk"><span class="sq c-b">${ic('bell',22)}</span><span class="rt"><b>집주인 폰 · 납부일 저녁 질문</b><small>"○○호 월세 받으셨나요?"</small></span>${ic('send',20)}</button>
    <button class="row" data-a="demoDay"><span class="sq c-o">${ic('bell',22)}</span><span class="rt"><b>세입자 폰 · 납부일 아침 알림</b><small>"오늘은 월세 납부일이에요"</small></span>${ic('send',20)}</button></div></section>
+  ${S.buildings.length?`<section class="card"><h3>빠르게 채우기</h3><p class="subc" style="margin:4px 0 12px">집주인 폰의 빈 방을 평균적인 세입자·납부 기록·지출로 한 번에 채워요.</p><button class="btn sec" data-a="auto" data-b="">빈 방 자동으로 채우기</button></section>`:''}
   <section class="card"><h3>의견 부탁하기</h3><p class="subc" style="margin:4px 0 12px">집주인 폰에 "의견을 들려주세요" 창을 띄워요.</p><button class="btn pri" data-a="sendSurvey">${ic('chat',20)}집주인 폰에 의견 요청 띄우기</button></section>`:''}
   ${RES.length?`<section class="card"><h3>앱 안 설문 결과 <span class="badge b-blue">${RES.length}건</span></h3>${RES.slice().reverse().map(r=>`<div class="ev"><span class="rt"><b>${esc(r.name||'이름 없음')} · ${esc(r.area||'-')} · 의향 ${esc(r.will||'-')}/5</b><small>${esc(r.at)} · ${esc(r.bcnt||'-')} · ${esc(r.units||'-')} · 디자인 ${esc(r.design||'-')}</small>${r.feats?`<small>${esc(r.feats)}</small>`:''}${r.memo?`<small>"${esc(r.memo)}"</small>`:''}</span></div>`).join('')}<div class="btns"><button class="btn sec" data-a="copyRes">${ic('copy',20)}결과 복사 (엑셀에 붙여넣기)</button></div><div style="text-align:center"><button class="lnk" data-a="clearRes">결과 모두 지우기</button></div></section>`:''}
   ${stand?'':`<section class="card"><h3>홈 화면에 추가</h3><p class="subc" style="margin:4px 0 0">아이폰: 사파리 아래 공유 버튼 → 홈 화면에 추가<br>안드로이드: 크롬 오른쪽 위 ⋮ → 홈 화면에 추가</p>${installEvt?`<div class="btns"><button class="btn sec" data-a="install">지금 추가하기</button></div>`:''}</section>`}
@@ -1041,6 +1142,11 @@ const A={
   bm:d=>{P.bk=Math.min(0,Math.max(-11,P.bk+Number(d.d)));rP()},
   bf:d=>{P.bf=d.v;rP()},
   fill:d=>fillStart(d.b),
+  fillQuit:()=>{P.fill=null;P.nav.pop();rP();toast('남은 방은 장부에서 언제든 이어서 채울 수 있어요')},
+  fillLater:()=>{DV.fillLater=true;saveD();rP();toast('장부에서 언제든 채울 수 있어요')},
+  auto:d=>{use('auto');const fromFill=P.nav.at(-1)?.v==='fill';send({t:'auto',seed:Math.floor(Math.random()*2**31),d:TODAY,b:d.b||'',newB:!!d.n});
+    if(P.wz){P.wz=null;P.nav=[]}else if(fromFill){P.fill=null;P.nav=[]}
+    P.tab.L='book';P.bmode='draw';P.bf='all';P.bk=0;rP();toast('평균적인 세입자로 채웠어요')},
   fillT:d=>{const r=allRooms(bOf(d.b)).find(x=>x.key===d.k);twzStart({b:d.b,key:d.k,room:r.name},{fill:true})},
   fillVac:d=>{send({t:'vacant',b:d.b,key:d.k,on:true});rP()},
   fillSkip:d=>{P.fill.skip.push(d.k);rP()},
@@ -1075,7 +1181,12 @@ const A={
   install:async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;rP()},
   askNotif:async()=>{try{await Notification.requestPermission()}catch(e){}rP()},
   /* 질문형 입력 */
-  wzBack:()=>{const w=P.wz;if(!w||w.step==='done'||!w.hist.length){A.wzClose();return}w.step=w.hist.pop();rP()},
+  rgSi:d=>{P.wz.d.rg={si:d.v};if(rgGus(d.v).length===1)P.wz.d.rg.gu=rgGus(d.v)[0];rP()},
+  rgGu:d=>{P.wz.d.rg.gu=d.v;rP()},
+  rgDong:d=>{const g=P.wz.d.rg;P.wz.d.addr=`${g.si} ${g.gu} ${d.v}`;P.wz.d.rg=null;wzAdv()},
+  rgBack:d=>{const g=P.wz.d.rg;if(d.l==='0')P.wz.d.rg=null;else P.wz.d.rg={si:g.si};rP()},
+  rgSelf:()=>{P.wz.d.rg.self=true;rP()},
+  wzBack:()=>{const w=P.wz;if(w&&w.step==='addr'&&w.d.rg){A.rgBack({l:w.d.rg.gu&&rgGus(w.d.rg.si).length>1?'1':'0'});return}if(!w||w.step==='done'||!w.hist.length){A.wzClose();return}w.step=w.hist.pop();rP()},
   wzClose:()=>{P.wz=null;P.nav.pop();rP()},
   wzNext:()=>{wzAdv();wzScrollTop()},
   wzPick:d=>{const w=P.wz,k=d.k;let v=d.v;
@@ -1132,7 +1243,7 @@ const F={
     const mw=()=>{const x=parseFloat(v.replace(/,/g,''));return isFinite(x)?Math.round(x*1e4):NaN};
     if(w.kind==='b'){
       if(s==='name'){if(!v){toast('건물 이름을 적어주세요');return}d.name=v}
-      else if(s==='addr')d.addr=v;
+      else if(s==='addr'){if(!v){toast('동 이름을 적어주세요');return}const g=d.rg||{};d.addr=[g.si,g.gu&&g.gu!=='그 밖의 군'?g.gu:'',v].filter(Boolean).join(' ');d.rg=null}
       else if(s==='acct')d.acct=v;
     }else{
       if(s==='name'){if(!v){toast('이름을 적어주세요');return}d.name=v}
@@ -1173,9 +1284,10 @@ document.addEventListener('click',e=>{
   const f=A[t.dataset.a];if(f)f(t.dataset,t);
 });
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-f]');if(!f)return;e.preventDefault();F[f.dataset.f]?.(f)});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.type==='tel')setTimeout(()=>{try{const n=t.value.length;t.setSelectionRange(n,n)}catch(_){}},0)});
 document.addEventListener('input',e=>{
   const t=e.target;
-  if(t.type==='tel'){const v=fmtPhone(t.value);if(v!==t.value)t.value=v}
+  if(t.type==='tel'){const v=fmtPhone(t.value,!String(e.inputType||'').startsWith('delete'));if(v!==t.value)t.value=v}
   if(t.hasAttribute('data-amt')){const r=t.closest('form')?.querySelector('[data-read]');const x=parseFloat(t.value.replace(/,/g,''));if(r)r.textContent=x>0?man(x*1e4):''}
 });
 document.addEventListener('change',e=>{
