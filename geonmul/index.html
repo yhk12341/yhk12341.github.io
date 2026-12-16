@@ -374,6 +374,22 @@ label.opt{cursor:pointer}
 .rgc span{font-weight:700;font-size:.92em}
 .rgnow{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 16px;padding:16px 18px;border:0;border-radius:16px;background:var(--aw);color:var(--ink);font:inherit;text-align:left}
 .rgnow .rt{flex:1}.rgnow small{display:block;color:var(--mute);font-size:.82em}.rgnow .go{color:var(--ac);font-weight:800;font-size:.9em}
+/* 수익 월세 목록 */
+.rvr{align-items:center}.rv2{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.rv2 b{font-size:.98em}
+/* 달력 일정 버튼 */
+.evb{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.evb>svg{color:var(--mute);flex:none}
+/* 요청 답변 */
+.rps{display:grid;gap:8px;margin-top:12px}
+.rp{background:var(--aw);border-radius:4px 16px 16px 16px;padding:10px 14px}.rp small{color:var(--ai);font-weight:700;font-size:.8em}.rp p{margin:3px 0 0;line-height:1.45}
+.rtl .row{border-radius:12px;padding-inline:12px}.rtl .row+.row{border-top:0}
+.btns .btn.ico{flex:0 0 56px;padding-inline:0}
+.rtl .row.on{background:var(--aw)}.rtl .row.on b{color:var(--ac)}.rtl .row b{font-weight:600}
+/* 요청 진행 단계 */
+.rst{list-style:none;margin:14px 0 4px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);position:relative}
+.rst::before{content:"";position:absolute;left:16.6%;right:16.6%;top:13px;height:3px;background:var(--line);border-radius:3px}
+.rst li{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;font-size:.88em;font-weight:700;color:var(--mute)}
+.rst li i{width:28px;height:28px;border-radius:50%;background:var(--fill);display:grid;place-items:center;box-shadow:0 0 0 4px var(--card);color:#fff}
+.rst li.done i,.rst li.on i{background:var(--ac)}.rst li.on{color:var(--ink)}.rst li.done{color:var(--sub)}
 </style>
 </head>
 <body>

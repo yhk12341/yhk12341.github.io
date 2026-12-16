@@ -49,7 +49,7 @@ let RES=load(LSS,[]),OUT=load(LSO,[]);
 const saveD=()=>store(LSD,DV);
 const save=()=>store(LSR,S);
 const blank=base=>({room:null,ll:'',llPhone:'',ui:'a',base,form:'',snooze:{},sentAt:{},askNow:[],alerts:[],applied:[],buildings:[],units:[],exp:[],notices:[],reqs:[],vendors:[]});
-const USED={auto:'자동 채우기(시연)',bwz:'건물 등록',twz:'세입자 등록',ocr:'계약서 찍기',ledger:'건물 장부 보기',invite:'세입자 초대',paid:'월세 확인',notice:'공지 보내기',exp:'지출 적기',cal:'달력',rev:'수익',export:'엑셀 받기',contacts:'연락처',reqs:'요청 확인'};
+const USED={reply:'요청 답변',auto:'자동 채우기(시연)',bwz:'건물 등록',twz:'세입자 등록',ocr:'계약서 찍기',ledger:'건물 장부 보기',invite:'세입자 초대',paid:'월세 확인',notice:'공지 보내기',exp:'지출 적기',cal:'달력',rev:'수익',export:'엑셀 받기',contacts:'연락처',reqs:'요청 확인'};
 const use=k=>{if(DV.role!=='L')return;DV.used=DV.used||{};if(!DV.used[k]){DV.used[k]=1;saveD()}};
 
 /* ---------- 화면 상태 ---------- */
@@ -221,7 +221,7 @@ function applyOp(op,local){
     case'sent':if(u){u.paid[op.m]='sent';S.sentAt[op.id]=op.at}break;
     case'cancel':if(u&&u.paid[op.m]==='sent')delete u.paid[op.m];break;
     case'req':S.reqs.push(op.r);break;
-    case'reqst':{const r=S.reqs.find(x=>x.id===op.id);if(r)r.status=op.s}break;
+    case'reqst':{const r=S.reqs.find(x=>x.id===op.id);if(r){r.status=op.s;if(op.msg)(r.replies=r.replies||[]).push({t:op.msg,at:op.at||''})}}break;
     case'notice':S.notices.push(op.x);break;
     case'exp':S.exp.push(op.e);break;
     case'unit':if(!unit(op.u.id)){S.units.push(op.u);const b=bOf(op.u.b);if(b&&b.vacant)b.vacant=b.vacant.filter(x=>x!==op.u.key)}break;
@@ -248,7 +248,7 @@ function effects(op){
     case'sent':if(u)alertTo('L',u.id,`${u.room}호 ${u.name}님이 ${kindOf(u)}를 보냈대요`,`${man(dueAmt(u))} · 들어왔는지 확인해 주세요`,'home','sent');break;
     case'paid':if(u)alertTo('T',u.id,op.was==='sent'?'집주인이 납부를 확인했어요':`${mlab(op.m)} ${kindOf(u)}가 확인됐어요`,`${mlab(op.m)} ${man(dueAmt(u))}`,'home',null);break;
     case'req':{const x=unit(op.r.u);if(x)alertTo('L',x.id,`${x.room}호 새 ${op.r.cat} 요청`,op.r.title,'reqs','req')}break;
-    case'reqst':{const r=S.reqs.find(x=>x.id===op.id);if(r)alertTo('T',r.u,op.s==='완료'?'요청이 처리됐어요':'집주인이 요청을 확인했어요',r.title,'req',null)}break;
+    case'reqst':{const r=S.reqs.find(x=>x.id===op.id);if(r)alertTo('T',r.u,op.msg?'집주인이 답변을 보냈어요':op.s==='완료'?'요청이 처리됐어요':'집주인이 요청을 확인했어요',op.msg?`${r.title} · ${cut(op.msg,40)}`:r.title,'reqd:'+r.id,null)}break;
     case'notice':{const m=me();if(DV.role==='T'&&m&&(op.x.b==='all'||op.x.b===m.b))alertTo('T',m.id,`새 공지 · ${op.x.title}`,cut(op.x.body,40),'news','news')}break;
     case'join':{const x=unit(op.unit);if(x)alertTo('L',null,`${x.room}호 ${x.name}님이 건물수첩에 들어왔어요`,'이제 월세 알림과 공지를 앱으로 받아요','book',null)}break;
     case'ui':rP();break;
@@ -758,8 +758,9 @@ function vScan(o){
 function evs(y,m){
   const o={},add=(d,e)=>(o[d]=o[d]||[]).push(e),n=dim(y,m),k=mkey(y,m);
   for(const u of UB()){
-    if(tracked(u)){const p=u.paid[k];add(Math.min(u.payDay,n),{k:'pay',t:`${u.room}호 ${kindOf(u)} ${man(dueAmt(u))}`,s:p==='paid'?['받음','blue']:p==='sent'?['확인 필요','org']:null})}
-    if(u.end){const e=pd(u.end);if(e.getFullYear()===y&&e.getMonth()===m)add(e.getDate(),{k:'end',t:`${u.room}호 ${u.name}님 계약 만료`})}
+    const bn=S.buildings.length>1&&curB()==='all'?(bOf(u.b)?.name||'')+' ':'';
+    if(tracked(u)){const p=u.paid[k];add(Math.min(u.payDay,n),{k:'pay',id:u.id,t:`${bn}${u.room}호 ${kindOf(u)} ${man(dueAmt(u))}`,s:p==='paid'?['받음','blue']:p==='sent'?['확인 필요','org']:null})}
+    if(u.end){const e=pd(u.end);if(e.getFullYear()===y&&e.getMonth()===m)add(e.getDate(),{k:'end',id:u.id,t:`${bn}${u.room}호 ${u.name}님 계약 만료`})}
   }
   for(const x of S.notices)if(x.sched&&(x.b==='all'||inB(x.b))){const e=pd(x.sched);if(e.getFullYear()===y&&e.getMonth()===m)add(e.getDate(),{k:'note',t:x.title})}
   return o;
@@ -776,12 +777,20 @@ function lCal(){
   return `<div class="scr"><header class="top"><h1>${y!==Y?y+'년 ':''}${m+1}월</h1><span class="topr">${S.buildings.length>1?`<button class="bchip" data-a="pickB">${esc(bName())}${ic('down',18)}</button>`:''}<button class="ib" data-a="calM" data-d="-1" aria-label="이전 달">${ic('left',24)}</button><button class="ib" data-a="calM" data-d="1" aria-label="다음 달">${ic('chev',24)}</button></span></header>
   <section class="card" style="padding:14px 10px"><div class="cal">${cells}</div>
   <div class="lg"><span><i class="dot k-pay"></i>월세 납부일</span><span><i class="dot k-end"></i>계약 만료</span><span><i class="dot k-note"></i>공지 일정</span></div></section>
-  <section class="card"><h3>${m+1}월 ${sd}일${isCur&&sd===D?' 오늘':''}</h3>${sel.length?sel.map(e=>`<div class="ev"><span class="bar k-${e.k}"></span><span class="rt"><b>${esc(e.t)}</b></span>${e.s?badge(e.s):''}</div>`).join(''):'<p class="mute" style="margin:8px 0 0">일정이 없어요</p>'}</section></div>`;
+  <section class="card"><h3>${m+1}월 ${sd}일${isCur&&sd===D?' 오늘':''}</h3>${sel.length?sel.map(e=>e.id?`<button class="ev evb" data-a="go" data-v="unit" data-id="${e.id}"><span class="bar k-${e.k}"></span><span class="rt"><b>${esc(e.t)}</b></span>${e.s?badge(e.s):''}${ic('chev',18)}</button>`:`<div class="ev"><span class="bar k-${e.k}"></span><span class="rt"><b>${esc(e.t)}</b></span>${e.s?badge(e.s):''}</div>`).join(''):'<p class="mute" style="margin:8px 0 0">일정이 없어요</p>'}</section></div>`;
 }
 const incR=k=>UB().filter(u=>tracked(u)&&u.paid[k]==='paid').reduce((a,u)=>a+u.rent,0);
 const incF=k=>UB().filter(u=>tracked(u)&&u.paid[k]==='paid').reduce((a,u)=>a+u.fee,0);
 const exsOf=k=>S.exp.filter(e=>e.m===k&&inB(e.b));
 const outOf=k=>exsOf(k).reduce((a,e)=>a+e.amt,0);
+const roomLab=u=>`${S.buildings.length>1&&curB()==='all'?esc(bOf(u.b)?.name||'')+' ':''}${esc(u.room)}호`;
+function revSt(u,k){if(k===MK){const x=st(u);return x[0].endsWith(' 예정')?['예정','gray']:x}const p=u.paid[k];return p==='paid'?['받음','blue']:p==='sent'?['확인 필요','org']:['미납','red']}
+function revList(k){
+  const l=UB().filter(u=>tracked(u)&&(!u.start||u.start.slice(0,7)<=k)&&(!u.end||u.end.slice(0,7)>=k)).sort((a,b)=>a.payDay-b.payDay||a.room.localeCompare(b.room,'ko',{numeric:true}));
+  if(!l.length)return'';
+  const got=l.filter(u=>u.paid[k]==='paid').length;
+  return`<section class="card"><h3>${mlab(k)} 월세 <span class="badge b-blue">${got}/${l.length}곳 받음</span></h3><div class="list">${l.map(u=>`<button class="row rvr" data-a="go" data-v="unit" data-id="${u.id}"><span class="rt"><b>${roomLab(u)} ${esc(u.name)}</b><small>매월 ${u.payDay}일${u.fee?` · 월세 ${man(u.rent)} + 관리비 ${man(u.fee)}`:''}</small></span><span class="rv2"><b>${man(dueAmt(u))}</b>${badge(revSt(u,k))}</span></button>`).join('')}</div></section>`;
+}
 function lRev(){
   use('rev');
   const ks=[5,4,3,2,1,0].map(i=>mkey(Y,M-i)),k=ks[P.revSel];
@@ -795,6 +804,7 @@ function lRev(){
   <div class="kv"><span><i class="dot" style="margin-right:8px;background:var(--teal)"></i>관리비</span><span>${won(f)}</span></div>
   <div class="bars" role="group" aria-label="최근 6개월 수입과 지출">${ks.map((x,i)=>{const a=incR(x),b=incF(x),c=outOf(x);return`<button class="bc${i===P.revSel?' on':''}" data-a="rev" data-i="${i}" aria-label="${mlab(x)} 월세 ${man(a)}, 관리비 ${man(b)}, 지출 ${man(c)}"><span class="pair"><span class="stk"><i class="f1" style="height:${b/mx*100}%"></i><i class="i1" style="height:${a/mx*100}%"></i></span><i class="o1" style="height:${c/mx*100}%"></i></span>${mlab(x)}</button>`}).join('')}</div>
   <div class="lg"><span><i class="dot k-pay"></i>월세</span><span><i class="dot" style="background:var(--teal)"></i>관리비</span><span><i class="dot" style="background:light-dark(#c9d0d8,#4a4f58)"></i>지출</span></div></section>
+  ${revList(k)}
   <section class="card"><h3>관리비와 지출</h3><p class="mute" style="margin:0;font-size:.88em">걷은 관리비로 건물 비용이 충분한지 봐요</p>
   <div class="cmp"><div><span>관리비</span><span class="tr"><i style="width:${f/cmx*100}%;background:var(--teal)"></i></span><b>${man(f)}</b></div><div><span>지출</span><span class="tr"><i style="width:${o/cmx*100}%;background:light-dark(#9aa4b0,#6a717c)"></i></span><b>${man(o)}</b></div></div>
   <p style="margin:14px 0 0;font-weight:700;color:${left<0?'var(--red)':'var(--ai)'}">${f||o?(left<0?`${man(-left)} 모자라요`:`${man(left)} 남았어요`):'아직 기록이 없어요'}</p></section>
@@ -821,11 +831,20 @@ function vAlerts(){
 }
 const rqs=s=>s==='접수'?['새 요청','red']:s==='확인중'?['확인 중','org']:['처리 완료','blue'];
 const rqsT=s=>s==='접수'?['전달됨','gray']:s==='확인중'?['확인 중','org']:['처리 완료','blue'];
+const RTPL=['확인했어요. 내일 중으로 기사님 보내드릴게요','사진 한 장만 더 보내주실 수 있을까요?','이번 주 안에 직접 가서 볼게요','기사님 일정이 잡히면 바로 알려드릴게요'];
+const replies=r=>(r.replies||[]).length?`<div class="rps">${r.replies.map(x=>`<div class="rp"><small>집주인 답변${x.at?' · '+esc(x.at):''}</small><p>${esc(x.t)}</p></div>`).join('')}</div>`:'';
+function vReqD(id){
+  const r=S.reqs.find(x=>x.id===id),u=me();if(!r||!u||r.u!==u.id){P.nav.pop();return main()}
+  const lv=r.status==='접수'?0:r.status==='확인중'?1:2;
+  return subT('내 요청')+`<div class="scr"><section class="card"><p class="lab">${esc(r.cat)} · ${md(r.date)}</p><h2 class="h1">${esc(r.title)}</h2>${r.body?`<p class="subc" style="margin:8px 0 0">${esc(r.body)}</p>`:''}${r.photo?`<p class="mute" style="margin:8px 0 0;font-size:.88em">${ic('img',16)} 사진 1장 첨부</p>`:''}</section>
+  <section class="card"><h3>진행 상황</h3><ol class="rst">${['전달됨','확인 중','처리 완료'].map((t,i)=>`<li class="${i<lv?'done':i===lv?'on':''}"><i>${i<=lv?ic('check',14,3):''}</i><span>${t}</span></li>`).join('')}</ol></section>
+  <section class="card"><h3>집주인 답변 ${(r.replies||[]).length?`<span class="badge b-blue">${r.replies.length}</span>`:''}</h3>${(r.replies||[]).length?replies(r):'<p class="mute" style="margin:8px 0 0">아직 답변이 없어요. 답변이 오면 알려드릴게요.</p>'}</section></div>`;
+}
 function vReqs(){
   use('reqs');
   const us=UB(),l=S.reqs.filter(r=>us.some(u=>u.id===r.u)).sort((a,b)=>(a.status==='완료')-(b.status==='완료')||b.date.localeCompare(a.date));
-  return subT('세입자 요청')+`<div class="scr">${l.length?l.map(r=>{const u=unit(r.u);return`<section class="card"><p class="lab">${esc(u?.room||'')}호 ${esc(u?.name||'')} · ${esc(r.cat)} · ${md(r.date)}</p><h3>${esc(r.title)} ${badge(rqs(r.status))}</h3>${r.body?`<p class="subc" style="margin:6px 0 0">${esc(r.body)}</p>`:''}${r.photo?`<p class="mute" style="margin:6px 0 0;font-size:.88em">사진 1장 첨부</p>`:''}
-  ${r.status!=='완료'?`<div class="btns">${u?.phone?`<a class="btn gr" href="${telHref(u.phone)}">${ic('phone',20)}전화</a>`:''}${r.status==='접수'?`<button class="btn sec" data-a="req" data-id="${r.id}" data-s="확인중">확인했어요</button>`:`<button class="btn pri" data-a="req" data-id="${r.id}" data-s="완료">처리 완료</button>`}</div>`:''}</section>`}).join(''):'<p class="mute" style="text-align:center;padding:60px 0">아직 요청이 없어요<br>세입자가 앱에서 보내면 여기로 와요</p>'}</div>`;
+  return subT('세입자 요청')+`<div class="scr">${l.length?l.map(r=>{const u=unit(r.u);return`<section class="card"><p class="lab">${esc(u?.room||'')}호 ${esc(u?.name||'')} · ${esc(r.cat)} · ${md(r.date)}</p><h3>${esc(r.title)} ${badge(rqs(r.status))}</h3>${r.body?`<p class="subc" style="margin:6px 0 0">${esc(r.body)}</p>`:''}${r.photo?`<p class="mute" style="margin:6px 0 0;font-size:.88em">사진 1장 첨부</p>`:''}${replies(r)}
+  ${r.status!=='완료'?`<div class="btns">${u?.phone?`<a class="btn gr${r.status==='접수'?'':' ico'}" href="${telHref(u.phone)}" aria-label="전화">${ic('phone',20)}${r.status==='접수'?'전화':''}</a>`:''}${r.status==='접수'?`<button class="btn sec" data-a="reply" data-id="${r.id}">확인했어요</button>`:`<button class="btn gr" data-a="reply" data-id="${r.id}">답변</button><button class="btn pri" data-a="req" data-id="${r.id}" data-s="완료">처리 완료</button>`}</div>`:''}</section>`}).join(''):'<p class="mute" style="text-align:center;padding:60px 0">아직 요청이 없어요<br>세입자가 앱에서 보내면 여기로 와요</p>'}</div>`;
 }
 function noticeCards(list){
   return list.length?list.map(x=>{const tgt=x.b==='all'?S.units:S.units.filter(u=>u.b===x.b);return`<section class="card"><p class="lab">${x.b==='all'?'모든 건물':esc(bOf(x.b)?.name||'')} · ${md(x.date)}${DV.role==='L'?` · ${tgt.length}세대`:''}</p><h3>${esc(x.title)}</h3><p class="subc" style="margin:6px 0 0">${esc(x.body)}</p>${x.sched?`<p style="margin:12px 0 0"><span class="badge b-org">${md(x.sched)} 일정</span></p>`:''}</section>`}).join(''):'<p class="mute" style="text-align:center;padding:40px 0">공지가 없어요</p>';
@@ -927,7 +946,7 @@ function tHome(){
   const nt=myNotices()[0],rq=S.reqs.filter(r=>r.u===u.id).sort((a,b)=>b.date.localeCompare(a.date))[0];
   return `<div class="scr"><header class="top"><div><small>${esc(b?.name||'')}</small><h1>${esc(u.room)}호 ${esc(u.name)}님</h1></div><button class="ib" data-a="go" data-v="alerts" aria-label="알림">${ic('bell',24)}${un?'<i class="dt"></i>':''}</button></header>${hero}
   ${nt?`<button class="card sum" data-a="tab" data-t="news"><p class="lab">${ic('mega',18)}공지 · ${md(nt.date)}</p><b style="font-size:1.06em">${esc(nt.title)}</b>${nt.sched?`<p style="margin:8px 0 0"><span class="badge b-org">${md(nt.sched)} 일정</span></p>`:''}</button>`:''}
-  ${rq?`<button class="card sum" data-a="tab" data-t="req"><p class="lab">${ic('tool',18)}내 요청</p><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b style="font-size:1.04em">${esc(rq.title)}</b>${badge(rqsT(rq.status))}</div></button>`:''}
+  ${rq?`<button class="card sum" data-a="go" data-v="reqd" data-id="${rq.id}"><p class="lab">${ic('tool',18)}내 요청</p><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><b style="font-size:1.04em">${esc(rq.title)}</b>${badge(rqsT(rq.status))}</div></button>`:''}
   <div class="tiles"><button class="tile" data-a="tab" data-t="req"><span class="sq c-o">${ic('tool')}</span>수리·건의 요청</button><button class="tile" data-a="go" data-v="policy"><span class="sq c-t">${ic('link')}</span>주거 지원정책</button></div></div>`;
 }
 function tPay(){
@@ -954,7 +973,7 @@ function tReq(){
   <label class="btn gr" for="${fid('rp')}" style="margin-top:12px" data-photo-l>${ic('img',20)}사진 붙이기</label><input type="file" id="${fid('rp')}" class="vh" data-ch="photo" name="photo" accept="image/*">
   <button class="btn pri" type="submit" style="margin-top:10px">${ic('send',20)}집주인에게 보내기</button></form>
   <p class="sec-t">보낸 요청</p>
-  <section class="card" style="padding-block:6px">${l.length?l.map(r=>`<div class="row"><span class="sq ${r.cat==='수리'?'c-o':'c-b'}">${ic(r.cat==='수리'?'tool':'msg',22)}</span><span class="rt"><b>${esc(r.title)}</b><small>${esc(r.cat)} · ${md(r.date)}</small></span>${badge(rqsT(r.status))}</div>`).join(''):'<p class="mute">아직 보낸 요청이 없어요</p>'}</section></div>`;
+  <section class="card" style="padding-block:6px">${l.length?l.map(r=>`<button class="row" data-a="go" data-v="reqd" data-id="${r.id}"><span class="sq ${r.cat==='수리'?'c-o':'c-b'}">${ic(r.cat==='수리'?'tool':'msg',22)}</span><span class="rt"><b>${esc(r.title)}</b><small>${(r.replies||[]).length?`답변 ${r.replies.length}개`:'답변 없음'}</small></span>${badge(rqsT(r.status))}${ic('chev',18)}</button>`).join(''):'<p class="mute">아직 보낸 요청이 없어요</p>'}</section></div>`;
 }
 const tNews=()=>`<div class="scr"><header class="top"><h1>공지</h1></header>${noticeCards(myNotices())}</div>`;
 const POL=[['청년월세 지원','만 19~34세 무주택 청년 월세 지원','https://www.bokjiro.go.kr','복지로'],['주거급여','소득이 적은 가구의 임차료 지원','https://www.bokjiro.go.kr','복지로'],['마이홈 포털','공공임대와 주거 지원 제도를 한곳에서','https://www.myhome.go.kr','마이홈'],['버팀목 전세자금대출','낮은 금리의 전세자금 대출','https://nhuf.molit.go.kr','주택도시기금'],['전세보증금 반환보증','보증금을 돌려받지 못할 때를 대비','https://www.khug.or.kr','주택도시보증공사'],['전입신고·확정일자','이사 후 꼭 챙겨야 하는 신고','https://www.gov.kr','정부24']];
@@ -1028,7 +1047,7 @@ function main(){
   return({home:tHome,pay:tPay,req:tReq,news:tNews,more:tMore}[t]||tHome)();
 }
 function sub(o){
-  const m={unit:()=>vUnit(o.id),fill:vFill,scan:()=>vScan(o),wz:wzView,notices:vNotices,compose:vCompose,contacts:vContacts,bldg:vBldg,invite:vInvite,policy:vPolicy,alerts:vAlerts,reqs:vReqs,account:vAccount,notif:vNotif,myhome:vMyHome,survey:vSurvey};
+  const m={unit:()=>vUnit(o.id),fill:vFill,scan:()=>vScan(o),wz:wzView,notices:vNotices,compose:vCompose,contacts:vContacts,bldg:vBldg,invite:vInvite,policy:vPolicy,alerts:vAlerts,reqs:vReqs,account:vAccount,notif:vNotif,myhome:vMyHome,reqd:()=>vReqD(o.id),survey:vSurvey};
   return(m[o.v]||main)();
 }
 function tabs(){
@@ -1098,7 +1117,7 @@ const A={
   obGo:d=>obGo(d.s),
   noCode:()=>sheet(`<h2>초대 코드가 없나요?</h2><p class="subc">건물수첩은 집주인이 세입자를 초대하는 방식이에요. 아래 글을 집주인에게 보내 초대를 부탁해 보세요.</p><div class="msg" data-msg>집주인님, 월세 알림과 공지를 '건물수첩' 앱으로 받고 싶어요. 앱에서 저를 세입자로 초대해 주실 수 있을까요?</div><div class="btns"><button class="btn sec" data-a="copyMsg">${ic('copy',20)}글 복사</button><button class="btn pri" data-a="closeX">닫기</button></div>`),
   closeX:()=>closeSheet(),
-  pushOpen:(d,el)=>{el.remove();const go=d.go;if(!go)return;if(go==='demo'){P.page='demo';rP();return}if(go==='feedback'){openFeedback();return}if(!DV.logged)return;P.page=null;const r=DV.role;if(TABS[r].some(x=>x[0]===go)){P.nav=[];P.tab[r]=go}else P.nav=[{v:go}];rP()},
+  pushOpen:(d,el)=>{el.remove();let go=d.go;if(!go)return;if(go.includes(':')){const[v,id]=go.split(':');if(!DV.logged)return;P.page=null;if(DV.role==='T')P.tab.T='req';P.nav=[{v,id}];rP();return}if(go==='demo'){P.page='demo';rP();return}if(go==='feedback'){openFeedback();return}if(!DV.logged)return;P.page=null;const r=DV.role;if(TABS[r].some(x=>x[0]===go)){P.nav=[];P.tab[r]=go}else P.nav=[{v:go}];rP()},
   tab:d=>{P.tab[DV.role]=d.t;P.nav=[];P.wz=null;rP();P.view.querySelector('.scr')?.scrollTo(0,0)},
   go:d=>{closeSheet();P.nav.push({v:d.v,id:d.id});rP()},
   back:()=>{if(P.page){P.page=null}else P.nav.pop();rP()},
@@ -1113,6 +1132,8 @@ const A={
   paid:d=>{const u=unit(d.id);if(!u)return;use('paid');send({t:'paid',id:u.id,m:MK,was:u.paid[MK]||''});rP();toast(`${u.room}호 ${kindOf(u)} 받은 걸로 기록했어요`)},
   mpaid:d=>{const u=unit(d.id);if(!u)return;if(u.paid[d.m]==='paid')send({t:'unpaid',id:u.id,m:d.m});else{use('paid');send({t:'paid',id:u.id,m:d.m,was:u.paid[d.m]||''})}rP()},
   snooze:d=>{const u=unit(d.id);send({t:'snooze',id:d.id,d:TODAY});rP();toast(`${u?.room}호는 미납 목록에 넣어둘게요`)},
+  reply:d=>{const r=S.reqs.find(x=>x.id===d.id);if(!r)return;sheet(`<h2>답변 보내기</h2><p class="mute" style="margin:-4px 0 12px">${esc(r.title)}</p><form data-f="reply" data-id="${r.id}"><div class="list rtl">${RTPL.map(t=>`<button type="button" class="row" data-a="rtpl" data-v="${esc(t)}"><span class="rt"><b>${esc(t)}</b></span></button>`).join('')}</div><label class="fld"><span>직접 적기</span><textarea class="in" name="msg" id="${fid('rpm')}" maxlength="300" placeholder="세입자에게 보낼 답변을 적어주세요"></textarea></label><button class="btn pri" style="margin-top:14px" type="submit">${ic('send',20)}보내기</button></form>`)},
+  rtpl:(d,el)=>{const f=el.closest('form');f.elements.msg.value=d.v;f.querySelectorAll('.rtl .row').forEach(x=>x.classList.toggle('on',x===el))},
   req:d=>{send({t:'reqst',id:d.id,s:d.s});rP();toast(d.s==='완료'?'처리 완료로 바꿨어요':'확인했다고 세입자에게 알렸어요')},
   lf:d=>{P.lf=d.v;rP()},
   bmode:d=>{P.bmode=d.v;rP()},
@@ -1267,6 +1288,7 @@ const F={
     store(LSF,u);if(S&&DV.room&&DV.logged&&S.form!==u)send({t:'form',u});rP();toast(u?'구글폼 주소를 저장했어요':'구글폼 주소를 지웠어요')},
   notice:f=>{const fd=new FormData(f);const x={id:'n'+uid(),b:fd.get('b')||'all',title:cut(String(fd.get('title')).trim(),60),body:cut(String(fd.get('body')).trim(),600),date:TODAY,sched:String(fd.get('sched')||'')};
     use('notice');send({t:'notice',x});const n=x.b==='all'?S.units.length:S.units.filter(u=>u.b===x.b).length;P.nav=[{v:'notices'}];rP();toast(`${n}세대에 공지를 보냈어요`)},
+  reply:f=>{const m=cut(f.elements.msg.value.trim(),300);if(!m){toast('답변을 고르거나 적어주세요');return}send({t:'reqst',id:f.dataset.id,s:'확인중',msg:m,at:`${md(TODAY)} ${nowT()}`});use('reply');closeSheet();rP();toast('세입자에게 답변을 보냈어요')},
   req:f=>{const fd=new FormData(f);const u=me();send({t:'req',r:{id:'r'+uid(),u:u.id,cat:String(fd.get('cat')),title:cut(String(fd.get('title')).trim(),60),body:cut(String(fd.get('body')).trim(),600),date:TODAY,status:'접수',photo:!!(f.elements.photo?.files?.length)}});rP();toast('집주인에게 요청을 보냈어요')},
   exp:f=>{const fd=new FormData(f);const amt=parseInt(String(fd.get('amt')).replace(/[^\d]/g,''))||0;if(!amt){toast('금액을 적어주세요');return}
     use('exp');const k=P.tab.L==='rev'?mkey(Y,M-(5-P.revSel)):MK;send({t:'exp',e:{id:'e'+uid(),b:fd.get('b')||(curB()==='all'?S.buildings[0].id:curB()),m:k,cat:String(fd.get('cat')),amt,memo:cut(String(fd.get('memo')||'').trim(),60)}});closeSheet();rP();toast(`${mlab(k)} 지출에 넣었어요`)},
