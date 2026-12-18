@@ -26,7 +26,7 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0px)}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
 h1,h2,h3,p{margin:0}
@@ -52,7 +52,6 @@ header a{font-size:15px;font-weight:600;color:var(--blue-ink);background:var(--b
 
 /* hero */
 .hero{padding-top:28px;padding-bottom:56px}
-@media(max-width:899px){.hero .cta{display:none}}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--blue-ink);background:var(--blue-bg);padding:6px 12px;border-radius:999px}
 .hero h1{font-size:clamp(32px,9vw,44px);font-weight:800;line-height:1.28;letter-spacing:-.03em;margin-top:18px}
 .hero .desc{font-size:18px}
@@ -229,11 +228,9 @@ form > p{color:var(--sub);font-size:15px;margin-top:4px}
 form .btn2{margin-top:22px}
 
 /* bottom bar */
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 70%,color-mix(in srgb,var(--bg) 0%,transparent))}
-.bar .btn{max-width:556px;margin:0 auto;box-shadow:0 6px 20px -6px #3182f680}
 
 /* toast & viewer */
-.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#191f28;color:#fff;font-size:15px;font-weight:600;padding:12px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#191f28;color:#fff;font-size:15px;font-weight:600;padding:12px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 dialog{border:0;padding:0;background:transparent;max-width:100vw;max-height:100dvh;width:100vw;height:100dvh;margin:0}
 dialog::backdrop{background:#000}
@@ -307,10 +304,14 @@ dialog[open]{background:#000}
 .qcard{margin-top:12px}
 .qcard .qs{margin-top:12px}
 .qcard > p:last-child{margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
+.stats div{background:var(--card2);border-radius:18px;padding:16px 12px;text-align:center}
+.stats b{display:block;font-size:24px;font-weight:800;color:var(--blue-ink);letter-spacing:-.02em;line-height:1.2}
+.stats span{display:block;font-size:13px;color:var(--sub);margin-top:6px;line-height:1.45}
 footer{padding:40px 0 24px;color:var(--mute);font-size:14px;background:var(--gray)}
 footer b{color:var(--sub);display:block;font-size:15px;margin-bottom:4px}
 
-@media(min-width:900px){body{padding-bottom:0}.bar{display:none}.hero{padding-top:56px}}
+@media(min-width:900px){.hero{padding-top:56px}}
 </style>
 </head>
 <body>
@@ -342,7 +343,7 @@ footer b{color:var(--sub);display:block;font-size:15px;margin-bottom:4px}
       <div class="row"><b>26수능</b><span class="tr"><i style="width:100%"></i></span><em>100</em></div>
       <div class="row"><b>22수능</b><span class="tr"><i class="s" style="width:99%"></i></span><em>99</em></div>
     </div>
-    <div class="chips"><span>연세대 공대 현역 정시</span><span>대수·미적분Ⅰ 오답 0</span><span>모의고사 전부 98+</span></div>
+    <div class="chips"><span>연세대 공대 22학번 · 현역 정시</span></div>
   </div>
 
   <div class="cta btn2">
@@ -354,21 +355,19 @@ footer b{color:var(--sub);display:block;font-size:15px;margin-bottom:4px}
   <div class="wrap">
     <p class="eyebrow">성적 인증</p>
     <h2>세 번의 수능,<br>수학은 모두 1등급이에요</h2>
-    <p class="desc">실력을 증명하려고 4년 만에 다시 수능을 봤어요. 성적표 원본을 그대로 보여드릴게요.</p>
-    <div class="list">
-      <div class="li"><span>27학년도 수능<small>2026.11.19 · 미적분</small></span><b class="blue">백분위 100</b></div>
-      <div class="li"><span>26학년도 수능<small>2025.11.13 · 미적분</small></span><b class="blue">백분위 100</b></div>
-      <div class="li"><span>22학년도 수능<small>2021.11.18 · 현역</small></span><b>백분위 99</b></div>
-      <div class="li"><span>22학년도 6월·9월 모평<small>고3 현역</small></span><b>98 · 100</b></div>
-      <div class="li"><span>고교 수학 모의고사<small>고1~고3 전체</small></span><b>모두 98 이상</b></div>
-      <div class="li"><span>현 수능 범위 문항<small>대수·미적분Ⅰ, 3번의 수능</small></span><b>오답 0</b></div>
-    </div>
+    <p class="desc">현역 수능부터 5년이 지난 지금까지, 성적표 원본으로 보여드릴게요.</p>
     <div class="grid sheets" data-g="score">
       <button type="button" class="big"><img src="assets/score-2027.jpg" alt="2027학년도 수능 성적증명서" loading="lazy"><span><b>27수능</b> 수학 백분위 <em>100</em></span></button>
       <button type="button" class=""><img src="assets/score-2026.jpg" alt="2026학년도 수능 성적증명서" loading="lazy"><span><b>26수능</b> 백분위 <em>100</em></span></button>
       <button type="button" class=""><img src="assets/score-2022.jpg" alt="2022학년도 수능 성적증명서" loading="lazy"><span><b>22수능</b> 백분위 <em>99</em></span></button>
     </div>
     <p class="hint">성적표를 누르면 크게 볼 수 있어요.</p>
+    <div class="stats">
+      <div><b>98·100</b><span>현역 6월·9월<br>모의평가</span></div>
+      <div><b>98+</b><span>고교 수학<br>모의고사 전부</span></div>
+      <div><b>0개</b><span>대수·미적분Ⅰ<br>세 번의 수능 오답</span></div>
+    </div>
+
   </div>
 </section>
 
@@ -382,7 +381,7 @@ footer b{color:var(--sub);display:block;font-size:15px;margin-bottom:4px}
     <div class="story">
       <div><b>고3, 정시에 모든 걸 걸었어요</b><p>고1·고2 내신 3.2. 고3 때 정시에 매진해 6월 98, 9월 100, 수능 99로 시험이 거듭될수록 안정적인 성적을 냈고, 재수 없이 연세대 정시 최초합격했어요.</p></div>
       <div><b>그때 만든 방법을 그대로 전해요</b><p>수능까지 흔들리지 않는 하루 루틴, 모든 약점을 한 권에 모은 오답노트, 불안한 순간을 넘기는 멘탈 관리. 점수 올리는 법과 함께 수험생활 노하우를 모두 전달할게요.</p></div>
-      <div><b>지금 수능도 직접 풀어 봤어요</b><p>4년 전 성적만으로 가르치고 싶지 않아서 26·27수능을 다시 봤고, 두 번 모두 백분위 100을 받았어요. 바뀐 교육과정과 요즘 출제 경향을 학생과 같은 자리에서 겪어 봤어요.</p></div>
+      <div><b>지금 수능도 직접 풀어 봤어요</b><p>5년 전 현역 성적만으로 가르치고 싶지 않아서 26·27수능을 다시 봤고, 두 번 모두 백분위 100을 받았어요. 바뀐 교육과정과 요즘 출제 경향을 학생과 같은 자리에서 겪어 봤어요.</p></div>
     </div>
     <div class="gal" data-g="about">
       <button type="button" data-i="0"><img src="assets/yonsei.jpg" alt="연세대학교 합격증" loading="lazy" onerror="this.closest('button').hidden=true"><span>연세대학교 합격증</span></button>
@@ -642,7 +641,6 @@ footer b{color:var(--sub);display:block;font-size:15px;margin-bottom:4px}
   <div class="wrap"><b>김용하 수능 수학 과외</b>연세대학교 공과대학 · 010-4312-2731</div>
 </footer>
 
-<div class="bar"><a class="btn" href="#apply">무료 시범과외 신청하기</a></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="viewer" aria-label="이미지 크게 보기">
